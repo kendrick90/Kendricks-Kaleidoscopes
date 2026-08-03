@@ -9,35 +9,87 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <h1>Build a real one</h1>
       <p class="lede">
         The end goal of all this math is a physical object: a set of mirrors you can hold up to your eye.
-        This section will turn any Schwarz triangle into shop-ready geometry.
+        This section turns any Schwarz triangle into shop-ready geometry.
       </p>
 
-      <h2>Available now</h2>
+      <h2>Available now: mirror cutting templates</h2>
       <p>
-        The <a href={`${base}/explore/`}>Wythoff Explorer</a> already exports a watertight
-        <strong>STL of any uniform polyhedron</strong> (or any custom generator position), scaled to an
-        80&nbsp;mm sphere — printable as-is for desk models or as inserts and object balls for a polyhedral
-        kaleidoscope.
+        The <a href={`${base}/explore/`}>Wythoff Explorer</a>'s <strong>Workshop panel</strong> exports the
+        three mirror panels for any Schwarz triangle as an <strong>SVG</strong> (print at 100% and glue to
+        the glass) or a <strong>DXF</strong> (for CAD, CNC, or a glass shop). Each template includes:
+      </p>
+      <ul>
+        <li><strong>Apex angle</strong> of each wedge-shaped panel — this equals the corresponding <em>side arc</em> of the Schwarz triangle, so the three panels close exactly around the cone axis;</li>
+        <li><strong>Dihedral angle</strong> along each shared edge — always 180°/n for a corner marked n — plus the symmetric <strong>bevel angle</strong> (half the dihedral) if you miter the glass edges rather than butt-joining them;</li>
+        <li>a <strong>tip cut</strong> so the sharp apex is truncated, leaving a small opening at the bottom for the object cell or diffuser. For some designs you'll want a polyhedron vertex centered in that opening — set the generator on the matching corner in the explorer to see which;</li>
+        <li>a choice of <strong>outer end cut</strong>: along the viewing sphere (arc — every panel ends on one sphere, the classic "ball floating in space" look) or straight with equal edge lengths (much easier to cut; slightly crops the spherical image).</li>
+      </ul>
+      <p>
+        Toggle <em>Mirror panels</em> in the explorer to see the exact wedges you'll be cutting, and switch
+        the view to <em>Kaleidoscope</em> to preview what the assembled scope will show.
+      </p>
+
+      <h2>Don Doak and the kaleidosphere</h2>
+      <p>
+        The deepest prior art in polyhedral kaleidoscopes belongs to glass artist <strong>Don Doak</strong>.
+        His <a href="https://patents.google.com/patent/US5241418A/en">U.S. patent 5,241,418 — "Kaleidosphere"</a>
+        (filed July 20, 1992; granted August 31, 1993) covers mirror systems that produce
+        <em>complete, three-dimensional geometric solids floating in space</em>: bundles of tapered
+        three-mirror tubes arranged geodesically, so an object at the small end appears as an entire
+        sphere-like polyhedral image inside the device.
+      </p>
+      <p>
+        The flagship embodiment is remarkable: a <strong>three-frequency icosahedron</strong> (3ν icosa) —
+        the 20 faces of an icosahedron each subdivided into 9 smaller triangles — built from roughly
+        <strong>180 tapered mirror tubes</strong> whose cross-sections are <em>almost but not quite</em>
+        equilateral, with front-edge length ratios of about <strong>1 : 1.165 : 1.196</strong>. Every tube
+        tapers toward the common center, which is exactly the "mirror planes through a point" condition
+        that makes the image spherical.
+      </p>
+      <p>
+        The patent <strong>expired in 2001</strong> (a maintenance-fee lapse) and its 20-year term would in
+        any case have ended in 2012 — the design is now unambiguously in the public domain. That makes it
+        fair game for study, reproduction, and improvement, and a planned tool here will generate the
+        panel geometry for geodesic multi-cell scopes like Doak's, where each mirror needs
+        <em>multiple segments</em> rather than the single wedge of a one-cell scope.
       </p>
 
       <h2>Planned tools</h2>
       <ul>
         <li>
-          <strong>Mirror panel calculator</strong> — pick a Schwarz triangle and viewing distance; get each
-          mirror panel's exact shape, the dihedral angles between panels, and bevel angles for cutting.
+          <strong>Tapered-tube designer</strong> — set eye-hole and object-end sizes for a classic
+          three-mirror tapered scope and export the flat pattern with taper baked in (Wayne Schmidt's
+          rule of thumb: ~40° taper → 4-inch apparent sphere, 20° → 8-inch, 15° → 10-inch).
         </li>
         <li>
-          <strong>Tapered-tube designer</strong> — the classic three-mirror polyhedral kaleidoscope is a
-          truncated pyramid. Set eye-hole and object-end sizes and export a flat-pattern
-          <strong>DXF</strong> for glass cutting or a printable PDF template.
+          <strong>Multi-cell / geodesic layouts</strong> — Doak-style bundles where a mirror plane crosses
+          several cells and each panel needs multiple segments per mirror.
         </li>
         <li>
-          <strong>3D-printable frames</strong> — parametric STL frames that hold the mirror panels at
-          precisely the right dihedral angles, so alignment comes from the print instead of patience.
+          <strong>3D-printable frames</strong> — parametric holders that fix the panels at exactly the
+          right dihedral angles, so alignment comes from the print instead of patience.
         </li>
         <li>
-          <strong>Object-ball generator</strong> — solids sized to sit at the far end of a given tapered
-          scope, so the reflected image closes into a complete uniform polyhedron.
+          <strong>Object-ball generator</strong> — solids sized for the far end of a given scope (the
+          explorer's STL export is the first piece of this).
+        </li>
+      </ul>
+
+      <h2>Shop notes (from the masters)</h2>
+      <ul>
+        <li>
+          <strong>First-surface mirrors</strong> are the single biggest upgrade: the reflective coating
+          sits on top of the glass, so light never passes through glass to be tinted and double-reflected.
+          Ordinary mirrors keep ~85% of the light per bounce; good first-surface, 95%+ — after five
+          bounces that's the difference between 44% and 77% of the image surviving.
+        </li>
+        <li>
+          <strong>Mirror length</strong>: at least 4× the largest object-window dimension when viewing
+          near the axis (Wayne Schmidt's ratio; ~2× suffices at wide viewing angles).
+        </li>
+        <li>
+          <strong>Odd image counts tear</strong>: angles must give an even 360°/θ unless the object itself
+          is mirror-symmetric — see the <a href={`${base}/learn/what-is-a-kaleidoscope/`}>angle-rule demo</a>.
         </li>
       </ul>
 
@@ -45,8 +97,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <p>
         Physical polyhedral kaleidoscopes were documented lovingly by hobbyists in the early web era —
         tapered mirror tubes showing complete polyhedra from a single wedge-shaped cell. Those pages are
-        disappearing; part of this site's purpose is to preserve the technique and put rigorous, reproducible
-        math underneath it.
+        disappearing; part of this site's purpose is to preserve the technique and put rigorous,
+        reproducible math underneath it.
       </p>
     </article>
   </div>

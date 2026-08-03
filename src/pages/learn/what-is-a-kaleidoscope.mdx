@@ -1,0 +1,129 @@
+---
+layout: ../../layouts/Lesson.astro
+title: What Is a Kaleidoscope?
+description: Mirrors, a tube, and a handful of glass — plus two centuries of history, from Brewster's 1816 invention to Don Doak's geodesic kaleidosphere.
+---
+
+import MirrorAngle from '../../components/widgets/MirrorAngle.astro';
+import RayBounce from '../../components/widgets/RayBounce.astro';
+import TriangleTile from '../../components/widgets/TriangleTile.astro';
+
+# What is a kaleidoscope?
+
+<p class="lede">
+At heart, a kaleidoscope is embarrassingly simple: two or more mirrors facing each other at an angle,
+a bit of colored something at one end, and your eye at the other. Everything astonishing about it —
+the mandalas, the endless tilings, the floating geometric spheres — comes from a single question:
+<em>at what angle do the mirrors meet?</em> This page tells the story and builds your intuition;
+the rest of the site builds the theory.
+</p>
+
+## A little history
+
+The kaleidoscope was invented in **1816 by Sir David Brewster**, a Scottish physicist, while he was
+experimenting with light polarization — serious optics research that accidentally produced the most
+popular toy of the nineteenth century. He named it from the Greek: *kalos* (beautiful) + *eidos*
+(form) + *skopein* (to look at): "the beautiful-form watcher."
+
+Brewster patented it in **1817**, but the patent was flawed and copycats flooded the market before he
+could profit. The craze was extraordinary — by contemporary accounts, hundreds of thousands of
+kaleidoscopes sold in London and Paris within months, while Brewster earned almost nothing. He got
+the last word in the literature, though: his *Treatise on the Kaleidoscope* (1819) works out the
+mirror-angle mathematics we still use, and this site is in many ways an interactive edition of it.
+
+In the 1870s, the American **Charles G. Bush** turned the kaleidoscope into Victorian parlor
+furniture — brass tube on a wooden stand, and his patented innovation: **liquid-filled ampules**
+among the glass pieces, so the image kept moving after you stopped turning. In the modern era the
+instrument was reborn as an art form, and makers pushed the geometry itself: in **1992 glass artist
+Don Doak patented the "kaleidosphere"** ([US 5,241,418](https://patents.google.com/patent/US5241418A/en)),
+a geodesic bundle of ~180 tapered three-mirror tubes that makes an object appear as a complete
+floating sphere. That patent has expired, which is lucky for us — reproducing its geometry is
+exactly the kind of thing the [Build section](../../build/) is for.
+
+## Inside the tube
+
+Every kaleidoscope has three parts:
+
+1. an **eyehole** at one end,
+2. a **mirror system** running the length of the tube — this is the actual instrument,
+3. an **object cell** at the far end: tumbling glass shards, beads, oil, or the world itself.
+
+Each "extra" copy of the object you see is light that took a different number of bounces between the
+mirrors before reaching your eye. Your brain doesn't know about the bounces — it assumes light
+travels straight, so it places each image out where the light *appears* to have come from. Try it:
+
+<RayBounce />
+
+Two things to notice. First, the images are arranged in a perfect circle around the mirrors' meeting
+line — reflections of reflections land at exact angular positions. Second, each bounce loses a little
+light (ordinary mirrors reflect ~85%, good first-surface mirrors ~95%+), so deeper images are dimmer.
+That's why cheap kaleidoscopes go murky and gray toward the edges of the pattern while premium ones
+stay crisp: it's not the glass shards, it's the mirrors.
+
+## The angle rule
+
+Now the central fact of the whole subject. With two mirrors at angle $\theta$, the circle of images
+contains $360°/\theta$ sectors. For the pattern to close up seamlessly, that must be a whole — and
+even — number. Drag the slider away from the nice angles and watch the seam tear:
+
+<MirrorAngle />
+
+Three regimes, exactly as Brewster catalogued them:
+
+- $\theta = 60°$ gives $6$ images; $45°$ gives $8$; $36°$ gives $10$; $30°$ gives $12$ — clean,
+  even, seamless mandalas. The rule: $\theta = 180°/n$ yields $2n$ perfectly matched wedges.
+- **Odd counts** (like $72° \to 5$) only work when the object itself is mirror-symmetric — otherwise
+  direct and mirrored copies collide at the seam.
+- **Anything else** tears: the last pair of images overlaps mid-shard. A kaleidoscope with a
+  53° mirror angle isn't a worse kaleidoscope, it's a broken one.
+
+This is the two-dimensional shadow of a deep fact — that mirror angles must be $\pi/n$ for the
+reflection group to be finite — which becomes the [Schwarz triangle story](../schwarz-triangles/) on
+the sphere.
+
+## Three mirrors: no way out
+
+A two-mirror scope leaves the rest of your view untouched — the mandala floats on reality. Close the
+system with a **third mirror** and there is no direction light can escape without bouncing: the image
+fills everything, an infinite plane of repetitions. This is the classic toy kaleidoscope, and its
+cross-section triangle can only have three shapes — the angles at *every* corner must obey the rule
+above *and* sum to 180°:
+
+<TriangleTile />
+
+Only $(60°, 60°, 60°)$, $(90°, 45°, 45°)$ and $(90°, 60°, 30°)$ work — in this site's notation,
+the triangles $(3\ 3\ 3)$, $(2\ 4\ 4)$ and $(2\ 3\ 6)$, the ones with
+$\tfrac1p + \tfrac1q + \tfrac1r = 1$. Equality means *flat*. Strict inequality bends the geometry
+onto a sphere, and that is where kaleidoscopes get genuinely three-dimensional.
+
+## The trick that makes spheres: taper the mirrors
+
+Here is the observation that separates hobbyist kaleidoscope-making from magic, documented lovingly
+on Wayne Schmidt's pages: keep three mirrors, but **taper the tube** — make it narrower at the object
+end. The mirror planes then meet at a *point* (the apex of a cone) instead of running parallel, and
+the flat plane of images curls up into a closed, floating **sphere of images**. Steeper taper, smaller
+sphere: Wayne measured roughly a 4-inch apparent sphere at a 40° taper, 8 inches at 20°, 10 inches
+at 15°.
+
+Why does tapering make a sphere? Because three mirror planes through a common point cut the sphere
+around that point into a **spherical triangle** — and a spherical triangle's angles must still obey
+the $\pi/n$ rule while summing to *more* than 180°. Those are the Schwarz triangles, there are
+exactly four families of them, and each one is a kaleidoscope that shows a complete polyhedron:
+tetrahedra, cubes, dodecahedra, soccer balls. Doak's kaleidosphere is 180 of these cells fused into a
+geodesic ball.
+
+That's the doorway to the rest of this site:
+
+- [Schwarz triangles](../schwarz-triangles/) — the math of which mirror corners are possible
+- [The Wythoff construction](../wythoff-construction/) — how one point of light becomes a polyhedron
+- [The Wythoff Explorer](../../explore/) — drag the point yourself, in 3D
+- [Build](../../build/) — cut real mirrors at the right angles
+
+---
+
+**Sources & further reading.** David Brewster, *A Treatise on the Kaleidoscope* (1819);
+[kaleidoscope history overviews](https://www.madehow.com/Volume-6/Kaleidoscope.html); George Glazer
+Gallery's notes on [Charles Bush parlor scopes](https://www.georgeglazer.com/wpmain/product/scientific-instrument-optical-kaleidoscope-charles-bush-antique-rhode-island-c-1870s/);
+Don Doak's [Kaleidosphere patent US 5,241,418](https://patents.google.com/patent/US5241418A/en);
+Wayne Schmidt's [kaleidoscope mirror design pages](https://www.waynesthisandthat.com/kaleidoscopes2.html),
+whose ray-tracing walkthrough inspired the widgets on this page.

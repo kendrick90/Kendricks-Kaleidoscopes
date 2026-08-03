@@ -19,6 +19,7 @@ import {
   type WythoffPosition,
 } from '../lib/wythoff';
 import { geometryToSTL, downloadText } from '../lib/stl';
+import { templatesSVG, templatesDXF, type TemplateOptions } from '../lib/mirrors';
 
 /* ------------------------------------------------------------------ */
 /* colors                                                              */
@@ -130,7 +131,10 @@ interface Toggles {
   mirrors: boolean;
   tiling: boolean;
   sphere: boolean;
+  panels: boolean;
 }
+
+type ViewMode = 'solid' | 'scope';
 
 export function mountExplorer(root: HTMLElement): void {
   const canvasWrap = root.querySelector<HTMLElement>('.explorer-canvas')!;
@@ -163,7 +167,9 @@ export function mountExplorer(root: HTMLElement): void {
   let tri: SchwarzTriangle = schwarzTriangle(2, 3, 5);
   let positions: WythoffPosition[] = wythoffPositions(tri);
   let gen: THREE.Vector3 = positions.find((p) => p.id === 'I')!.point.clone();
-  const toggles: Toggles = { faces: true, edges: true, vertices: true, mirrors: true, tiling: false, sphere: false };
+  const toggles: Toggles = { faces: true, edges: true, vertices: true, mirrors: true, tiling: false, sphere: false, panels: false };
+  let viewMode: ViewMode = 'solid';
+  let capStyle: TemplateOptions['capStyle'] = 'sphere';
 
   /* --- persistent objects ------------------------------------------ */
   const polyGroup = new THREE.Group(); // faces + edges + vertices
@@ -237,6 +243,79 @@ export function mountExplorer(root: HTMLElement): void {
       kaleidoGroup.add(mesh);
     }
 
+    // the physical mirror panels: wedges in each mirror plane from the
+    // sphere's center out to the triangle side, cut spherical or straight
+    if (toggles.panels) {
+      const panelMat = new THREE.MeshPhysicalMaterial({
+        color: 0xbdd3f0,
+        metalness: 0.85,
+        roughness: 0.18,
+        transparent: true,
+        opacity: 0.42,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      for (let i = 0; i < 3; i++) {
+        const vj = tri.verts[(i + 1) % 3]!;
+        const vk = tri.verts[(i + 2) % 3]!;
+        const verts: number[] = [];
+        if (capStyle === 'straight') {
+          verts.push(0, 0, 0, vj.x, vj.y, vj.z, vk.x, vk.y, vk.z);
+        } else {
+          // fan of slerped arc segments so the outer edge follows the sphere
+          const SEG = 24;
+          const omega = Math.acos(THREE.MathUtils.clamp(vj.dot(vk), -1, 1));
+          const so = Math.sin(omega);
+          const arcPt = (t: number) =>
+            new THREE.Vector3()
+              .addScaledVector(vj, Math.sin((1 - t) * omega) / so)
+              .addScaledVector(vk, Math.sin(t * omega) / so);
+          for (let s = 0; s < SEG; s++) {
+            const p1 = arcPt(s / SEG);
+            const p2 = arcPt((s + 1) / SEG);
+            verts.push(0, 0, 0, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(verts), 3));
+        geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, panelMat);
+        mesh.renderOrder = 3;
+        kaleidoGroup.add(mesh);
+
+        // bright rim along the panel's outer edge
+        const rimPts: THREE.Vector3[] = [];
+        const omega = Math.acos(THREE.MathUtils.clamp(vj.dot(vk), -1, 1));
+        const so = Math.sin(omega);
+        const SEGR = capStyle === 'straight' ? 1 : 24;
+        for (let s = 0; s <= SEGR; s++) {
+          const t = s / SEGR;
+          rimPts.push(
+            capStyle === 'straight'
+              ? new THREE.Vector3().lerpVectors(vj, vk, t)
+              : new THREE.Vector3()
+                  .addScaledVector(vj, Math.sin((1 - t) * omega) / so)
+                  .addScaledVector(vk, Math.sin(t * omega) / so),
+          );
+        }
+        const rim = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(rimPts),
+          new THREE.LineBasicMaterial({ color: MIRROR_COLORS[i], transparent: true, opacity: 0.9 }),
+        );
+        rim.renderOrder = 6;
+        kaleidoGroup.add(rim);
+        // seam edges from the center to each corner
+        for (const v of [vj, vk]) {
+          const seam = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), v.clone()]),
+            new THREE.LineBasicMaterial({ color: 0xe5e9f4, transparent: true, opacity: 0.45 }),
+          );
+          seam.renderOrder = 6;
+          kaleidoGroup.add(seam);
+        }
+      }
+    }
+
     // full tiling of the sphere by triangle images, checkerboard by parity
     if (toggles.tiling) {
       const group = generateGroup(tri);
@@ -283,13 +362,59 @@ export function mountExplorer(root: HTMLElement): void {
   /* --- rebuild: the polyhedron itself ------------------------------- */
   let currentHull: THREE.BufferGeometry | null = null;
 
+  // object-cell shards: fixed offsets around the generator, so dragging the
+  // generator "stirs" the cell in kaleidoscope view
+  const SHARD_DEFS = [
+    { off: new THREE.Vector3(0, 0, 0), size: 0.05, color: '#f472b6', geo: 'icosa' },
+    { off: new THREE.Vector3(0.09, 0.03, -0.02), size: 0.035, color: '#fbbf24', geo: 'box' },
+    { off: new THREE.Vector3(-0.05, 0.09, 0.03), size: 0.04, color: '#34d399', geo: 'octa' },
+    { off: new THREE.Vector3(0.02, -0.08, 0.06), size: 0.03, color: '#60a5fa', geo: 'icosa' },
+    { off: new THREE.Vector3(-0.09, -0.03, -0.05), size: 0.026, color: '#a78bfa', geo: 'box' },
+  ] as const;
+
+  function shardGeometry(kind: string, size: number): THREE.BufferGeometry {
+    if (kind === 'box') return new THREE.BoxGeometry(size * 1.5, size * 1.1, size * 1.3);
+    if (kind === 'octa') return new THREE.OctahedronGeometry(size);
+    return new THREE.IcosahedronGeometry(size);
+  }
+
+  function rebuildScopeView(): void {
+    const group = generateGroup(tri);
+    for (const def of SHARD_DEFS) {
+      // park the shard near the generator, folded back into the mirror cell
+      const p = foldIntoDomain(gen.clone().add(def.off), tri);
+      const inst = new THREE.InstancedMesh(
+        shardGeometry(def.geo, def.size),
+        new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.35, metalness: 0.1 }),
+        group.length,
+      );
+      const m4 = new THREE.Matrix4();
+      const v = new THREE.Vector3();
+      group.forEach((g, i) => {
+        v.copy(p).applyMatrix3(g.matrix);
+        m4.makeTranslation(v.x, v.y, v.z);
+        inst.setMatrixAt(i, m4);
+      });
+      polyGroup.add(inst);
+    }
+    $('#info-counts').textContent =
+      `${SHARD_DEFS.length} shards × ${group.length} mirror images — what your eye sees looking into the scope`;
+    updateNameReadout();
+  }
+
   function rebuildPolyhedron(): void {
     polyGroup.clear();
     currentHull = null;
 
-    const pts = orbit(gen, tri);
     genHandle.position.copy(gen);
     genHalo.position.copy(gen);
+
+    if (viewMode === 'scope') {
+      rebuildScopeView();
+      return;
+    }
+
+    const pts = orbit(gen, tri);
 
     // degenerate cases (dihedral corner/edge positions): flat or collinear
     const degenerate = isDegenerateSet(pts);
@@ -464,14 +589,48 @@ export function mountExplorer(root: HTMLElement): void {
     });
   }
 
+  /* --- view mode + exports ------------------------------------------- */
+  const modeSelect = $('#mode-select') as unknown as HTMLSelectElement;
+  modeSelect.addEventListener('change', () => {
+    viewMode = modeSelect.value as ViewMode;
+    if (viewMode === 'scope' && !toggles.panels) {
+      // looking "into the scope" only makes sense with the mirrors present
+      toggles.panels = true;
+      const box = root.querySelector<HTMLInputElement>('#toggle-panels');
+      if (box) box.checked = true;
+      rebuildKaleidoscope();
+    }
+    rebuildPolyhedron();
+  });
+
+  const capSelect = $('#cap-select') as unknown as HTMLSelectElement;
+  capSelect.addEventListener('change', () => {
+    capStyle = capSelect.value as TemplateOptions['capStyle'];
+    rebuildKaleidoscope();
+  });
+
+  function templateOptions(): TemplateOptions {
+    const len = Number((root.querySelector<HTMLInputElement>('#mirror-len') as HTMLInputElement).value) || 150;
+    const tip = Number((root.querySelector<HTMLInputElement>('#tip-cut') as HTMLInputElement).value) || 0;
+    return { mirrorLength: len, tipCut: tip, capStyle };
+  }
+
+  const slugName = (): string => {
+    const { pos, dist } = nearestPosition();
+    return dist < 0.02
+      ? pos.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+      : `schwarz-${tri.p}-${tri.q}-${tri.r}`;
+  };
+
+  $('#svg-btn').addEventListener('click', () => {
+    downloadText(templatesSVG(tri, templateOptions()), `mirrors-${tri.p}-${tri.q}-${tri.r}.svg`);
+  });
+  $('#dxf-btn').addEventListener('click', () => {
+    downloadText(templatesDXF(tri, templateOptions()), `mirrors-${tri.p}-${tri.q}-${tri.r}.dxf`);
+  });
   $('#stl-btn').addEventListener('click', () => {
     if (!currentHull) return;
-    const { pos, dist } = nearestPosition();
-    const slug =
-      dist < 0.02
-        ? pos.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
-        : 'custom-wythoff';
-    downloadText(geometryToSTL(currentHull, slug), `${slug}.stl`);
+    downloadText(geometryToSTL(currentHull, slugName()), `${slugName()}.stl`);
   });
 
   /* --- dragging the generator ---------------------------------------- */

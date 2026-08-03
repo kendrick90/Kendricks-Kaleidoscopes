@@ -30,6 +30,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <input id="n-input" type="number" min="3" max="24" value="6" />
       </label>
 
+      <label class="field">
+        <span>View</span>
+        <select id="mode-select">
+          <option value="solid" selected>Polyhedron — the abstract solid</option>
+          <option value="scope">Kaleidoscope — what the eye sees</option>
+        </select>
+      </label>
+
       <div class="readout">
         <div id="info-name" class="info-name">—</div>
         <div id="info-symbol" class="info-symbol">—</div>
@@ -44,17 +52,43 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <label><input type="checkbox" id="toggle-faces" checked /> Faces</label>
         <label><input type="checkbox" id="toggle-edges" checked /> Edges</label>
         <label><input type="checkbox" id="toggle-vertices" checked /> Vertices</label>
-        <label><input type="checkbox" id="toggle-mirrors" checked /> Mirrors</label>
+        <label><input type="checkbox" id="toggle-mirrors" checked /> Mirror circles</label>
+        <label><input type="checkbox" id="toggle-panels" /> Mirror panels</label>
         <label><input type="checkbox" id="toggle-tiling" /> Sphere tiling</label>
         <label><input type="checkbox" id="toggle-sphere" /> Sphere</label>
       </div>
 
-      <button class="btn primary" id="stl-btn" style="width: 100%; margin-top: 1rem;">
-        ⬇ Download STL of this solid
+      <h2>Workshop — cut these mirrors</h2>
+      <div class="field-row">
+        <label class="field">
+          <span>Mirror length (mm)</span>
+          <input id="mirror-len" type="number" min="40" max="600" value="150" />
+        </label>
+        <label class="field">
+          <span>Tip cut (mm)</span>
+          <input id="tip-cut" type="number" min="0" max="120" value="15" />
+        </label>
+      </div>
+      <label class="field">
+        <span>Outer end cut</span>
+        <select id="cap-select">
+          <option value="sphere" selected>Along the sphere (arc)</option>
+          <option value="straight">Straight, equal edge lengths</option>
+        </select>
+      </label>
+      <button class="btn primary" id="svg-btn" style="width: 100%; margin-top: 0.4rem;">
+        ⬇ Mirror templates — SVG (print at 100%)
+      </button>
+      <button class="btn primary" id="dxf-btn" style="width: 100%; margin-top: 0.4rem;">
+        ⬇ Mirror templates — DXF (CAD / cutting)
       </button>
       <p class="hint" style="margin-top: 0.5rem;">
-        Watertight, scaled to an 80&nbsp;mm sphere — sliceable as-is.
+        Three flat panels with exact apex angles, plus the dihedral &amp; bevel angle where each pair of
+        panels meets. The tip cut leaves room for an object cell or diffuser at the small end.
       </p>
+      <button class="btn" id="stl-btn" style="width: 100%; margin-top: 0.6rem;">
+        ⬇ Polyhedron STL (desk model / object ball)
+      </button>
     </aside>
   </div>
 
@@ -107,6 +141,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       display: block;
       color: var(--text-dim);
       margin-bottom: 0.25rem;
+    }
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
     }
     .field select,
     .field input {

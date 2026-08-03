@@ -4,6 +4,9 @@ title: Schwarz Triangles
 description: Why only certain mirror angles make clean kaleidoscopes — spherical triangles, angle sums, and the four families that tile the sphere.
 ---
 
+import MirrorAngle from '../../components/widgets/MirrorAngle.astro';
+import TriangleTile from '../../components/widgets/TriangleTile.astro';
+
 # Schwarz triangles
 
 <p class="lede">
@@ -25,6 +28,9 @@ $$
 With $\theta = \pi/n$ you see exactly $2n$ wedges (the object and $2n - 1$ images), alternating between
 mirror-image and direct copies. Mathematicians call this symmetry group the **dihedral group** of order $2n$.
 This single fact — *mirror angles must be $\pi$ over an integer* — is the seed of everything that follows.
+See it for yourself:
+
+<MirrorAngle />
 
 <div class="callout">
 <div class="callout-title">Reflection, precisely</div>
@@ -109,7 +115,11 @@ and $(2\ 3\ 5)$ and watch the cell shrink as the order grows.
 
 The threshold value $\tfrac1p + \tfrac1q + \tfrac1r = 1$ gives flat triangles that tile the *plane*
 instead — $(2\ 3\ 6)$, $(2\ 4\ 4)$, $(3\ 3\ 3)$ — the geometry of bathroom-floor kaleidoscopes and of
-the classic toy kaleidoscope's equilateral mirror tube. Below 1, the triangles live on the hyperbolic
+the classic toy kaleidoscope's equilateral mirror tube:
+
+<TriangleTile />
+
+Below 1, the triangles live on the hyperbolic
 plane, where infinitely many mirror systems exist. The sphere's short list is what makes *polyhedral*
 kaleidoscopes precious: there are exactly three exceptional ones, and one infinite dihedral family.
 

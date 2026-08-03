@@ -1,0 +1,23 @@
+<div class="widget" data-widget="tri-tile">
+  <div class="widget-toolbar">
+    <select class="tt-preset widget-select" aria-label="triangle type">
+      <option value="333" selected>(3 3 3) equilateral — 60° 60° 60°</option>
+      <option value="244">(2 4 4) right isosceles — 90° 45° 45°</option>
+      <option value="236">(2 3 6) half-equilateral — 90° 60° 30°</option>
+    </select>
+    <button class="chip tt-shake">🎲 Shake</button>
+    <label class="widget-check"><input class="tt-spin" type="checkbox" checked /> Spin</label>
+  </div>
+  <canvas style="height: 440px;"></canvas>
+  <div class="widget-caption">
+    <span class="tt-note"></span>
+    <span class="widget-hint">This is a toy kaleidoscope seen end-on: one real cell of glass shards, and a plane of reflections with no edge.</span>
+  </div>
+</div>
+
+<script>
+  import { mountTriTile } from './tri-tile';
+  document
+    .querySelectorAll<HTMLElement>('[data-widget="tri-tile"]')
+    .forEach((el) => mountTriTile(el));
+</script>

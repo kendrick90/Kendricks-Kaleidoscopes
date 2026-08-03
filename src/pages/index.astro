@@ -22,8 +22,36 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <div class="hero-canvas" id="hero-canvas" aria-hidden="true"></div>
     </section>
 
+    <section class="prose" style="margin-top: 2.5rem; max-width: none;">
+      <h2>What is a kaleidoscope?</h2>
+      <div style="max-width: 46rem;">
+        <p>
+          Two or more mirrors at an angle, something colorful at one end, your eye at the other.
+          Invented in <strong>1816 by Sir David Brewster</strong> — a Scottish physicist studying polarized
+          light — and named from the Greek for "beautiful-form watcher," it became the fastest-selling
+          object of its age: hundreds of thousands sold in London and Paris within months, while a flawed
+          patent left Brewster with almost none of the money. Charles Bush's liquid-filled parlor scopes
+          defined the Victorian era; Don Doak's geodesic <em>kaleidosphere</em> (patented 1992, now expired)
+          showed the geometry still had frontiers.
+        </p>
+        <p>
+          Every bit of the magic reduces to one question — <em>at what angle do the mirrors meet?</em> —
+          and that question has a complete, beautiful answer.
+          <a href={`${base}/learn/what-is-a-kaleidoscope/`}>Start with the story and hands-on demos →</a>
+        </p>
+      </div>
+    </section>
+
     <section>
       <div class="card-grid">
+        <a class="card" href={`${base}/learn/what-is-a-kaleidoscope/`}>
+          <span class="tag ready">start here</span>
+          <h3>What is a kaleidoscope?</h3>
+          <p>
+            The history, the parts, and the mirror-angle rule — with draggable light-ray and mirror
+            widgets that build the intuition before the math.
+          </p>
+        </a>
         <a class="card" href={`${base}/learn/schwarz-triangles/`}>
           <span class="tag ready">lesson</span>
           <h3>Schwarz triangles</h3>

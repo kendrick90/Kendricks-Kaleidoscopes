@@ -1,0 +1,26 @@
+<div class="widget" data-widget="mirror-angle">
+  <div class="widget-toolbar">
+    <span class="ma-angle-label widget-value">θ = 60°</span>
+    <input class="ma-angle widget-slider" type="range" min="15" max="120" step="1" value="60" aria-label="mirror angle" />
+    <span class="widget-chips">
+      <button class="chip ma-snap" data-angle="90">90°</button>
+      <button class="chip ma-snap" data-angle="72">72°</button>
+      <button class="chip ma-snap" data-angle="60">60°</button>
+      <button class="chip ma-snap" data-angle="45">45°</button>
+      <button class="chip ma-snap" data-angle="36">36°</button>
+      <button class="chip ma-snap" data-angle="30">30°</button>
+    </span>
+  </div>
+  <canvas style="height: 420px;"></canvas>
+  <div class="widget-caption">
+    <span class="ma-readout"></span>
+    <span class="widget-hint">Drag any shard — even a reflected one — and watch every image move with it. Images get dimmer the more bounces they are away.</span>
+  </div>
+</div>
+
+<script>
+  import { mountMirrorAngle } from './mirror-angle';
+  document
+    .querySelectorAll<HTMLElement>('[data-widget="mirror-angle"]')
+    .forEach((el) => mountMirrorAngle(el));
+</script>

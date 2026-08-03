@@ -1,0 +1,18 @@
+<div class="widget" data-widget="ray-bounce">
+  <div class="widget-toolbar">
+    <span class="rb-angle-label widget-value">mirror angle θ = 60°</span>
+    <input class="rb-angle widget-slider" type="range" min="24" max="90" step="2" value="60" aria-label="mirror angle" />
+  </div>
+  <canvas style="height: 400px;"></canvas>
+  <div class="widget-caption">
+    <span class="rb-readout"></span>
+    <span class="widget-hint">Drag the green gem. Click any pink virtual image to trace its light. The little numbers count reflections.</span>
+  </div>
+</div>
+
+<script>
+  import { mountRayBounce } from './ray-bounce';
+  document
+    .querySelectorAll<HTMLElement>('[data-widget="ray-bounce"]')
+    .forEach((el) => mountRayBounce(el));
+</script>
