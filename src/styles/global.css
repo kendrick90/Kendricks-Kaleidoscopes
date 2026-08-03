@@ -1,0 +1,294 @@
+/* ------------------------------------------------------------------ */
+/* Kendrick's Kaleidoscopes — design system                            */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --bg: #0b0e17;
+  --bg-raised: #121627;
+  --bg-panel: #171c30;
+  --border: #262d47;
+  --text: #e5e9f4;
+  --text-dim: #9aa3bd;
+  --accent-1: #f472b6; /* pink */
+  --accent-2: #fbbf24; /* amber */
+  --accent-3: #60a5fa; /* blue */
+  --accent-4: #34d399; /* green */
+  --accent-5: #a78bfa; /* violet */
+  --accent-6: #2dd4bf; /* teal */
+  --radius: 12px;
+  --max-width: 1080px;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  line-height: 1.65;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1;
+}
+
+a {
+  color: var(--accent-3);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+code {
+  font-family: var(--font-mono);
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 0.08em 0.35em;
+  font-size: 0.92em;
+}
+
+/* ---------- header / nav ---------- */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  border-bottom: 1px solid var(--border);
+}
+
+.site-header .inner {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0.7rem 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.brand {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  white-space: nowrap;
+}
+.brand:hover {
+  text-decoration: none;
+}
+.brand svg {
+  flex-shrink: 0;
+}
+
+.site-nav {
+  display: flex;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+.site-nav a {
+  color: var(--text-dim);
+  padding: 0.35rem 0.8rem;
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+.site-nav a:hover {
+  color: var(--text);
+  background: var(--bg-raised);
+  text-decoration: none;
+}
+.site-nav a.active {
+  color: var(--text);
+  background: var(--bg-raised);
+}
+
+/* ---------- footer ---------- */
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  margin-top: 4rem;
+}
+.site-footer .inner {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 2rem 1.25rem;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+
+/* ---------- generic page container ---------- */
+
+.container {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem;
+}
+
+/* ---------- prose (lessons) ---------- */
+
+.prose {
+  max-width: 46rem;
+  margin: 0 auto;
+}
+.prose h1 {
+  font-size: 2.2rem;
+  line-height: 1.2;
+  margin: 0.5rem 0 0.6rem;
+  background: linear-gradient(90deg, var(--accent-3), var(--accent-6));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.prose h2 {
+  margin-top: 2.4rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--border);
+}
+.prose h3 {
+  margin-top: 1.8rem;
+}
+.prose .lede {
+  font-size: 1.15rem;
+  color: var(--text-dim);
+}
+.prose blockquote {
+  margin: 1.2rem 0;
+  padding: 0.6rem 1.1rem;
+  border-left: 3px solid var(--accent-5);
+  background: var(--bg-raised);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  color: var(--text-dim);
+}
+.prose table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1.2rem 0;
+  font-size: 0.95rem;
+}
+.prose th,
+.prose td {
+  border: 1px solid var(--border);
+  padding: 0.45rem 0.7rem;
+  text-align: left;
+}
+.prose th {
+  background: var(--bg-raised);
+}
+.prose .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.4rem 0;
+}
+.prose img {
+  max-width: 100%;
+  border-radius: var(--radius);
+}
+
+/* callout boxes for lessons */
+.callout {
+  margin: 1.4rem 0;
+  padding: 0.9rem 1.2rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent-4);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+.callout.try {
+  border-left-color: var(--accent-2);
+}
+.callout .callout-title {
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+/* ---------- cards ---------- */
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.1rem;
+  margin: 1.5rem 0;
+}
+
+.card {
+  display: block;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.2rem 1.3rem;
+  color: var(--text);
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-3);
+  text-decoration: none;
+}
+.card h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.08rem;
+}
+.card p {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 0.93rem;
+}
+.card .tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 0.12rem 0.6rem;
+  margin-bottom: 0.6rem;
+}
+.tag.ready {
+  background: color-mix(in srgb, var(--accent-4) 18%, transparent);
+  color: var(--accent-4);
+}
+.tag.soon {
+  background: color-mix(in srgb, var(--accent-5) 18%, transparent);
+  color: var(--accent-5);
+}
+
+/* ---------- buttons ---------- */
+
+.btn {
+  display: inline-block;
+  border-radius: 10px;
+  padding: 0.55rem 1.2rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  color: var(--text);
+  cursor: pointer;
+}
+.btn:hover {
+  border-color: var(--accent-3);
+  text-decoration: none;
+}
+.btn.primary {
+  background: linear-gradient(90deg, #2563eb, #0ea5e9);
+  border: none;
+  color: white;
+}
+.btn.primary:hover {
+  filter: brightness(1.1);
+}

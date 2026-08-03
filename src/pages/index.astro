@@ -1,0 +1,124 @@
+---
+import Base from '../layouts/Base.astro';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<Base>
+  <div class="container">
+    <section class="hero">
+      <div class="hero-text">
+        <h1>The mathematics of mirrors</h1>
+        <p class="lede">
+          Point a kaleidoscope at the world and geometry answers back. This site teaches the math that makes it
+          work — <strong>Schwarz triangles</strong>, the <strong>Wythoff construction</strong>,
+          <strong>uniform polyhedra</strong>, and <strong>spherical symmetry</strong> — with live, draggable
+          demonstrations. When you're ready, export CAD files and build a real one.
+        </p>
+        <p class="hero-actions">
+          <a class="btn primary" href={`${base}/explore/`}>Open the Wythoff Explorer</a>
+          <a class="btn" href={`${base}/learn/`}>Start learning</a>
+        </p>
+      </div>
+      <div class="hero-canvas" id="hero-canvas" aria-hidden="true"></div>
+    </section>
+
+    <section>
+      <div class="card-grid">
+        <a class="card" href={`${base}/learn/schwarz-triangles/`}>
+          <span class="tag ready">lesson</span>
+          <h3>Schwarz triangles</h3>
+          <p>
+            Why do only certain mirror angles make clean kaleidoscopes? Spherical triangles, angle sums, and the
+            four families that tile the sphere.
+          </p>
+        </a>
+        <a class="card" href={`${base}/learn/wythoff-construction/`}>
+          <span class="tag ready">lesson</span>
+          <h3>Wythoff construction</h3>
+          <p>
+            Drop a point of light inside a triangular mirror cell and every uniform polyhedron appears. One idea,
+            dozens of solids.
+          </p>
+        </a>
+        <a class="card" href={`${base}/explore/`}>
+          <span class="tag ready">interactive</span>
+          <h3>Wythoff Explorer</h3>
+          <p>
+            Drag the generator point across a spherical kaleidoscope and watch the polyhedron morph between cube,
+            cuboctahedron, rhombicosidodecahedron and friends — then export an STL.
+          </p>
+        </a>
+        <a class="card" href={`${base}/build/`}>
+          <span class="tag soon">workshop</span>
+          <h3>Build a real one</h3>
+          <p>
+            Turn the math into mirror panels: dihedral angles, tapered-mirror layouts, and printable/exportable
+            CAD files for physical polyhedral kaleidoscopes.
+          </p>
+        </a>
+      </div>
+    </section>
+
+    <section class="prose" style="margin-top: 3rem;">
+      <h2>Why this site exists</h2>
+      <p>
+        A generation of wonderful hobbyist pages taught this material with hand-built diagrams and hard-won shop
+        experience — Wayne Schmidt's kaleidoscope pages, the Oaktree polyhedral kaleidoscope notes, and others.
+        Many of them are gone or fading from the web. This project is a next-generation home for those ideas:
+        approachable for beginners, rigorous where it counts, and interactive everywhere it helps.
+      </p>
+    </section>
+  </div>
+
+  <style>
+    .hero {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      align-items: center;
+      gap: 2rem;
+      min-height: 380px;
+    }
+    .hero h1 {
+      font-size: clamp(2.1rem, 5vw, 3.2rem);
+      line-height: 1.12;
+      margin: 0 0 1rem;
+      background: linear-gradient(90deg, #f472b6, #fbbf24, #34d399, #60a5fa);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero .lede {
+      color: var(--text-dim);
+      font-size: 1.12rem;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 0.8rem;
+      margin-top: 1.6rem;
+      flex-wrap: wrap;
+    }
+    .hero-canvas {
+      height: 380px;
+      min-width: 0;
+    }
+    .hero-canvas :global(canvas) {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    @media (max-width: 800px) {
+      .hero {
+        grid-template-columns: 1fr;
+      }
+      .hero-canvas {
+        height: 280px;
+      }
+    }
+  </style>
+
+  <script>
+    import { mountHero } from '../components/hero';
+    const el = document.getElementById('hero-canvas');
+    if (el) mountHero(el);
+  </script>
+</Base>

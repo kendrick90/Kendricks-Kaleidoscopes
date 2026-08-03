@@ -1,0 +1,213 @@
+---
+import Base from '../../layouts/Base.astro';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<Base title="Wythoff Explorer · Kendrick's Kaleidoscopes" description="Drag a generator point inside a spherical kaleidoscope and generate every uniform polyhedron live. Export STL files.">
+  <div class="explorer-page" id="explorer-root">
+    <div class="explorer-canvas"></div>
+
+    <aside class="explorer-panel">
+      <h1>Wythoff Explorer</h1>
+      <p class="hint">
+        <strong>Drag the white point</strong> inside the mirror triangle — the polyhedron is its reflection orbit.
+        Orbit-drag elsewhere to rotate. New to this? Read the
+        <a href={`${base}/learn/wythoff-construction/`}>lesson</a> first.
+      </p>
+
+      <label class="field">
+        <span>Symmetry group (Schwarz triangle)</span>
+        <select id="group-select">
+          <option value="2,3,3">(2 3 3) — tetrahedral, order 24</option>
+          <option value="2,3,4">(2 3 4) — octahedral, order 48</option>
+          <option value="2,3,5" selected>(2 3 5) — icosahedral, order 120</option>
+          <option value="2,2,n">(2 2 n) — dihedral, order 4n</option>
+        </select>
+      </label>
+
+      <label class="field" id="n-wrap" style="display: none;">
+        <span>n (dihedral)</span>
+        <input id="n-input" type="number" min="3" max="24" value="6" />
+      </label>
+
+      <div class="readout">
+        <div id="info-name" class="info-name">—</div>
+        <div id="info-symbol" class="info-symbol">—</div>
+        <div id="info-counts" class="info-counts">—</div>
+      </div>
+
+      <h2>The seven positions</h2>
+      <div id="positions" class="positions"></div>
+
+      <h2>Display</h2>
+      <div class="toggles">
+        <label><input type="checkbox" id="toggle-faces" checked /> Faces</label>
+        <label><input type="checkbox" id="toggle-edges" checked /> Edges</label>
+        <label><input type="checkbox" id="toggle-vertices" checked /> Vertices</label>
+        <label><input type="checkbox" id="toggle-mirrors" checked /> Mirrors</label>
+        <label><input type="checkbox" id="toggle-tiling" /> Sphere tiling</label>
+        <label><input type="checkbox" id="toggle-sphere" /> Sphere</label>
+      </div>
+
+      <button class="btn primary" id="stl-btn" style="width: 100%; margin-top: 1rem;">
+        ⬇ Download STL of this solid
+      </button>
+      <p class="hint" style="margin-top: 0.5rem;">
+        Watertight, scaled to an 80&nbsp;mm sphere — sliceable as-is.
+      </p>
+    </aside>
+  </div>
+
+  <style>
+    .explorer-page {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 0;
+      height: calc(100vh - 57px);
+    }
+    .explorer-canvas {
+      position: relative;
+      min-width: 0;
+      background: radial-gradient(ellipse at 50% 40%, #131a30 0%, #0b0e17 70%);
+    }
+    .explorer-canvas :global(canvas) {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+    .explorer-panel {
+      border-left: 1px solid var(--border);
+      background: var(--bg-panel);
+      padding: 1.1rem 1.2rem 2rem;
+      overflow-y: auto;
+    }
+    .explorer-panel h1 {
+      font-size: 1.3rem;
+      margin: 0 0 0.5rem;
+    }
+    .explorer-panel h2 {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      margin: 1.4rem 0 0.5rem;
+    }
+    .hint {
+      font-size: 0.86rem;
+      color: var(--text-dim);
+      margin: 0 0 1rem;
+    }
+    .field {
+      display: block;
+      margin-bottom: 0.8rem;
+      font-size: 0.88rem;
+    }
+    .field span {
+      display: block;
+      color: var(--text-dim);
+      margin-bottom: 0.25rem;
+    }
+    .field select,
+    .field input {
+      width: 100%;
+      background: var(--bg-raised);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.45rem 0.6rem;
+      font-size: 0.92rem;
+    }
+    .readout {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-raised);
+      padding: 0.7rem 0.9rem;
+      margin-top: 0.4rem;
+    }
+    .info-name {
+      font-weight: 700;
+      font-size: 1.02rem;
+    }
+    .info-symbol {
+      font-family: var(--font-mono);
+      color: var(--accent-6);
+      font-size: 0.85rem;
+      margin-top: 0.15rem;
+    }
+    .info-counts {
+      color: var(--text-dim);
+      font-size: 0.82rem;
+      margin-top: 0.3rem;
+    }
+    .positions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .positions :global(.pos-btn) {
+      display: flex;
+      align-items: baseline;
+      gap: 0.6rem;
+      width: 100%;
+      text-align: left;
+      background: var(--bg-raised);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.42rem 0.7rem;
+      cursor: pointer;
+      font-size: 0.86rem;
+    }
+    .positions :global(.pos-btn:hover) {
+      border-color: var(--accent-3);
+    }
+    .positions :global(.pos-btn.active) {
+      border-color: var(--accent-6);
+      background: color-mix(in srgb, var(--accent-6) 12%, var(--bg-raised));
+    }
+    .positions :global(.pos-btn.degenerate) {
+      opacity: 0.55;
+    }
+    .positions :global(.pos-symbol) {
+      font-family: var(--font-mono);
+      color: var(--accent-6);
+      white-space: nowrap;
+      font-size: 0.8rem;
+      min-width: 4.4rem;
+    }
+    .positions :global(.pos-name) {
+      color: var(--text);
+    }
+    .toggles {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.35rem 0.8rem;
+      font-size: 0.88rem;
+    }
+    .toggles label {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      color: var(--text-dim);
+      cursor: pointer;
+    }
+    @media (max-width: 860px) {
+      .explorer-page {
+        grid-template-columns: 1fr;
+        grid-template-rows: 55vh auto;
+        height: auto;
+      }
+      .explorer-panel {
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+    }
+  </style>
+
+  <script>
+    import { mountExplorer } from '../../components/explorer';
+    const root = document.getElementById('explorer-root');
+    if (root) mountExplorer(root);
+  </script>
+</Base>

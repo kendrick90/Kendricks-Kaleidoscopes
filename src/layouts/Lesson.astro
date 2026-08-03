@@ -1,0 +1,20 @@
+---
+import Base from './Base.astro';
+
+interface Props {
+  frontmatter: {
+    title: string;
+    description?: string;
+  };
+}
+
+const { frontmatter } = Astro.props;
+---
+
+<Base title={`${frontmatter.title} · Kendrick's Kaleidoscopes`} description={frontmatter.description}>
+  <div class="container">
+    <article class="prose">
+      <slot />
+    </article>
+  </div>
+</Base>

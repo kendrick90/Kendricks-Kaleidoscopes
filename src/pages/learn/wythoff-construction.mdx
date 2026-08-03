@@ -1,0 +1,119 @@
+---
+layout: ../../layouts/Lesson.astro
+title: The Wythoff Construction
+description: Drop a point of light inside a triangular mirror cell and every uniform polyhedron appears — one idea, dozens of solids.
+---
+
+# The Wythoff construction
+
+<p class="lede">
+Take a three-mirror kaleidoscope — a Schwarz triangle — and place a single bead of light inside it.
+The mirrors multiply the bead into a constellation of images, all indistinguishable from one another.
+Connect neighboring images and you have built a polyhedron whose vertices are all alike: a
+<strong>uniform polyhedron</strong>. Every Platonic and Archimedean solid arises this way. The
+construction is named for Willem Abraham Wythoff, who described it in 1918.
+</p>
+
+If you haven't met Schwarz triangles yet, read [that lesson](../schwarz-triangles/) first.
+
+## The recipe
+
+1. Choose a Schwarz triangle $(p\ q\ r)$ — a spherical triangle with angles $\pi/p$, $\pi/q$, $\pi/r$
+   whose three sides are mirrors.
+2. Choose a **generator point** anywhere in the triangle.
+3. Reflect it in the mirrors, then reflect the reflections, and so on, until nothing new appears.
+   The resulting set of images is the **orbit** of the point.
+4. Take the convex hull of the orbit: that's your polyhedron.
+
+Step 3 always terminates because the mirror group is finite — its order is $24$, $48$, $120$, or $4n$
+depending on the triangle. How many vertices you get follows from one of the prettiest counting facts
+in mathematics, the **orbit–stabilizer theorem**:
+
+$$
+|\text{orbit}| \;=\; \frac{|G|}{|\text{stabilizer}|}
+$$
+
+where the *stabilizer* is the set of mirror symmetries that hold the generator point fixed. A point in
+the open interior of the triangle is fixed only by the identity, so its orbit has the full $|G|$ points.
+A point *on* a mirror is fixed by that reflection, halving the count. A point at a corner is held by
+the whole dihedral rotation-reflection fan around that corner, dividing further.
+
+## Where you put the point is everything
+
+Inside one triangle there are exactly seven special positions, and each one is a famous solid.
+Wythoff's notation records the position with a vertical bar:
+
+| Position of generator | Symbol | Vertices | What you get |
+|----------------------|--------|----------|--------------|
+| corner with angle $\pi/p$ | $p \mid q\ r$ | $\lvert G\rvert / 2p$ | regular & quasiregular solids |
+| on an edge, equidistant from its two flanking mirrors | $p\ q \mid r$ | $\lvert G \rvert / 2$ | truncated solids |
+| the incenter — equidistant from all three mirrors | $p\ q\ r \mid$ | $\lvert G \rvert$ | omnitruncated solids |
+
+For the icosahedral triangle $(2\ 3\ 5)$, order $120$, the seven positions give:
+
+| Symbol | Solid | V | Faces |
+|--------|-------|---|-------|
+| $2 \mid 3\ 5$ | icosidodecahedron | 30 | 20 triangles, 12 pentagons |
+| $3 \mid 2\ 5$ | dodecahedron | 20 | 12 pentagons |
+| $5 \mid 2\ 3$ | icosahedron | 12 | 20 triangles |
+| $2\ 3 \mid 5$ | truncated dodecahedron | 60 | 20 triangles, 12 decagons |
+| $2\ 5 \mid 3$ | truncated icosahedron | 60 | 12 pentagons, 20 hexagons |
+| $3\ 5 \mid 2$ | rhombicosidodecahedron | 60 | 20 triangles, 30 squares, 12 pentagons |
+| $2\ 3\ 5 \mid$ | truncated icosidodecahedron | 120 | 30 squares, 20 hexagons, 12 decagons |
+
+The truncated icosahedron in that list is the classic soccer ball — now you know its coordinates are
+just the mirror-orbit of one well-chosen point.
+
+<div class="callout try">
+<div class="callout-title">Try it live</div>
+This whole lesson is one drag of the mouse in the <a href="../../explore/">Wythoff Explorer</a>.
+Start at the incenter of $(2\ 3\ 5)$ and slide the white generator point toward each corner. You'll watch
+the truncated icosidodecahedron continuously morph — decagons shrinking to pentagons, squares collapsing
+to edges — passing through every solid in the table above.
+</div>
+
+## Why the faces are what they are
+
+Look at any corner of the Schwarz triangle, say the one with angle $\pi/m$. The mirror images of the
+generator point swing around that corner like a fan. Two cases:
+
+- If the generator is **off** both mirrors through that corner, its images around the corner form a
+  $2m$-gon.
+- If the generator lies **on** one of the two mirrors through the corner, images coincide in pairs and
+  you get an $m$-gon instead. (On *both* mirrors — i.e. at the corner itself — the "face" collapses to
+  a point.)
+
+So each solid's face inventory can be read straight off the generator's position. Take the truncated
+icosahedron, $2\ 5 \mid 3$ — generator on the edge between the $\pi/2$ and $\pi/5$ corners:
+
+- around the $\pi/2$ corners: the point lies on a mirror through them → $2$-gons → collapse to edges;
+- around the $\pi/3$ corners: point off both mirrors → **hexagons**;
+- around the $\pi/5$ corners: point on one mirror → **pentagons**.
+
+Twelve pentagons, twenty hexagons: the soccer ball, derived in three lines.
+
+## Same math, physical kaleidoscope
+
+Build three real mirrors meeting at the angles of a Schwarz triangle — a tapered triangular tube — and
+hold a bead (or an LED, or a marble) inside. Your eye does the convex hull for you: you *see* the
+uniform polyhedron floating in space, morphing as you move the bead, exactly like dragging the point in
+the explorer. This is the "polyhedral kaleidoscope" of the classic hobbyist pages that inspired this
+site, and the [Build section](../../build/) will turn the angles into cut templates and CAD files.
+
+## What we've left out (for now)
+
+- **Snub solids.** The symbol $\mid p\ q\ r$ (bar first) uses only *rotations* — even-length words in
+  the mirrors — and yields the snub cube and snub dodecahedron, which come in left- and right-handed
+  forms. A mirror kaleidoscope can't show them directly; a future lesson will explain why.
+- **Star polyhedra.** Allow rational marks like $5/2$ and the same recipe produces the Kepler–Poinsot
+  polyhedra and 53 nonconvex uniform polyhedra. The mirrors then overlap themselves — density greater
+  than one.
+- **Higher dimensions.** The same construction with four mirrors bounding a spherical *tetrahedron*
+  builds the 120-cell and its relatives. Wythoff's idea does not stop at 3D.
+
+---
+
+**Further reading.** Coxeter, Longuet-Higgins & Miller, "Uniform polyhedra," *Phil. Trans. Royal Soc.*
+(1954) — the definitive catalogue; Wythoff's original "A relation between the polytopes of the
+C600-family" (1918); Har'El, "Uniform solution for uniform polyhedra" (1993) — the algorithm behind
+many software implementations, including the spirit of this site's explorer.

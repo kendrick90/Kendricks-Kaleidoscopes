@@ -1,0 +1,53 @@
+---
+import Base from '../../layouts/Base.astro';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<Base title="Build · Kendrick's Kaleidoscopes">
+  <div class="container">
+    <article class="prose">
+      <h1>Build a real one</h1>
+      <p class="lede">
+        The end goal of all this math is a physical object: a set of mirrors you can hold up to your eye.
+        This section will turn any Schwarz triangle into shop-ready geometry.
+      </p>
+
+      <h2>Available now</h2>
+      <p>
+        The <a href={`${base}/explore/`}>Wythoff Explorer</a> already exports a watertight
+        <strong>STL of any uniform polyhedron</strong> (or any custom generator position), scaled to an
+        80&nbsp;mm sphere — printable as-is for desk models or as inserts and object balls for a polyhedral
+        kaleidoscope.
+      </p>
+
+      <h2>Planned tools</h2>
+      <ul>
+        <li>
+          <strong>Mirror panel calculator</strong> — pick a Schwarz triangle and viewing distance; get each
+          mirror panel's exact shape, the dihedral angles between panels, and bevel angles for cutting.
+        </li>
+        <li>
+          <strong>Tapered-tube designer</strong> — the classic three-mirror polyhedral kaleidoscope is a
+          truncated pyramid. Set eye-hole and object-end sizes and export a flat-pattern
+          <strong>DXF</strong> for glass cutting or a printable PDF template.
+        </li>
+        <li>
+          <strong>3D-printable frames</strong> — parametric STL frames that hold the mirror panels at
+          precisely the right dihedral angles, so alignment comes from the print instead of patience.
+        </li>
+        <li>
+          <strong>Object-ball generator</strong> — solids sized to sit at the far end of a given tapered
+          scope, so the reflected image closes into a complete uniform polyhedron.
+        </li>
+      </ul>
+
+      <h2>A note on lineage</h2>
+      <p>
+        Physical polyhedral kaleidoscopes were documented lovingly by hobbyists in the early web era —
+        tapered mirror tubes showing complete polyhedra from a single wedge-shaped cell. Those pages are
+        disappearing; part of this site's purpose is to preserve the technique and put rigorous, reproducible
+        math underneath it.
+      </p>
+    </article>
+  </div>
+</Base>
