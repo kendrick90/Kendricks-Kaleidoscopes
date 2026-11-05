@@ -12,11 +12,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         This section turns any Schwarz triangle into shop-ready geometry.
       </p>
 
-      <h2>Available now: mirror cutting templates</h2>
+      <h2>Available now: laser-ready cut files</h2>
       <p>
         The <a href={`${base}/explore/`}>Wythoff Explorer</a>'s <strong>Workshop panel</strong> exports the
-        three mirror panels for any Schwarz triangle as an <strong>SVG</strong> (print at 100% and glue to
-        the glass) or a <strong>DXF</strong> (for CAD, CNC, or a glass shop). Each template includes:
+        three mirror panels for any Schwarz triangle as a laser-ready <strong>SVG</strong> (red cut lines,
+        blue notes, 100% scale) or a <strong>DXF</strong> (layers CUT and NOTES, for CAD, a laser, or a
+        glass shop). Each file includes:
       </p>
       <ul>
         <li><strong>Apex angle</strong> of each wedge-shaped panel — this equals the corresponding <em>side arc</em> of the Schwarz triangle, so the three panels close exactly around the cone axis;</li>
@@ -30,6 +31,47 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         what the assembled scope will show. The preview uses the same tip cut, the same object-cell position
         and your choice of mirror quality, so you see the light loss of each bounce.
       </p>
+
+      <h2>Laser-cut acrylic: joints that account for thickness</h2>
+      <p>
+        Acrylic mirror is silvered on the <em>back</em>, so you look through clear acrylic at the silver.
+        The silvered planes are the real mirrors, so they are what must meet exactly on each seam, and each
+        sheet's thickness sits on the cell side. Near a seam the two sheets would then collide. The cut file
+        resolves this: at every seam one panel runs to the seam line and the other is trimmed back by
+      </p>
+      <p style="text-align: center; font-family: var(--font-mono);">s₀ = t · cot(θ/2)</p>
+      <p>
+        where t is the sheet thickness and θ the dihedral angle at that seam. That is exactly where the
+        trimmed panel's inner corner lands on its neighbor's inner face. Its tabs cross the neighbor's
+        thickness at angle θ and sweep a slot of the same width, starting at the seam line. For 3&nbsp;mm
+        sheet that's <strong>3.0&nbsp;mm at 90°, 5.2&nbsp;mm at 60°, 7.2&nbsp;mm at 45°, 9.2&nbsp;mm at
+        36°</strong>. The slotted strip sits right behind the trimmed panel's end, so the joinery costs no
+        visible mirror. The trimmed end is the bright line you see along every acrylic seam.
+      </p>
+      <p>
+        Each panel is slotted on one seam and tabbed on the other, so the three go together in one
+        rotational order. Three joint styles are available: <strong>tabs through closed slots</strong> (strongest, with tab tips
+        just showing on the outside), <strong>open finger joints</strong>, and <strong>plain edges</strong> for
+        tape or glue. Every combination for the (2 3 3), (2 3 4) and (2 3 5) scopes has been checked
+        numerically: the three 3&nbsp;mm bodies were placed in 3D and sampled, with zero interference, while
+        a deliberately undersized control produced thousands of collisions.
+      </p>
+
+      <h2>From the workshop</h2>
+      <div class="gallery">
+        <figure>
+          <img src={`${base}/images/workshop/acrylic-scope-on-stones.webp`} alt="A tapered three-mirror acrylic kaleidoscope resting on river stones, its mirror panels joined with laser-cut tabs" loading="lazy" />
+          <figcaption>A three-mirror cell in laser-cut acrylic mirror, set directly on the stones it views. No object cell: the world is the object.</figcaption>
+        </figure>
+        <figure>
+          <img src={`${base}/images/workshop/eyehole-banded-stone.webp`} alt="View through the eyehole: a banded stone repeated into a star-shaped polyhedron, with bright seam lines radiating outward and bright polygons of daylight" loading="lazy" />
+          <figcaption>Through the eyehole, on a banded stone. Note the bright acrylic seam lines, and the daylight polygons around the mirror corners where the viewer's head doesn't block the open end. The explorer's kaleidoscope view models both.</figcaption>
+        </figure>
+        <figure>
+          <img src={`${base}/images/workshop/acrylic-scope-tabs.webp`} alt="A triangular acrylic mirror kaleidoscope seen from its wide end, with tab-and-slot joints along every edge" loading="lazy" />
+          <figcaption>Looking into the wide end. The tab-and-slot joints run along every seam, and each panel is tabbed on one edge and slotted on the other.</figcaption>
+        </figure>
+      </div>
 
       <h2>Don Doak and the kaleidosphere</h2>
       <p>
@@ -104,4 +146,32 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       </p>
     </article>
   </div>
+
+  <style>
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin: 1rem 0 1.5rem;
+    }
+    .gallery figure {
+      margin: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--bg-panel);
+    }
+    .gallery img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+    }
+    .gallery figcaption {
+      padding: 0.6rem 0.75rem 0.7rem;
+      font-size: 0.82rem;
+      color: var(--text-dim);
+      line-height: 1.45;
+    }
+  </style>
 </Base>

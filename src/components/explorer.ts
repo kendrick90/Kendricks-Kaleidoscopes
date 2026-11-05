@@ -20,7 +20,13 @@ import {
   type WythoffPosition,
 } from '../lib/wythoff';
 import { geometryToSTL, downloadText } from '../lib/stl';
-import { templatesSVG, templatesDXF, type TemplateOptions } from '../lib/mirrors';
+import {
+  templatesSVG,
+  templatesDXF,
+  jointSummary,
+  DEFAULT_TEMPLATE_OPTIONS,
+  type TemplateOptions,
+} from '../lib/mirrors';
 import { ScopeScene, cellGeometry, type ScopeObject, type ScopeOptions } from './scope-view';
 
 /* ------------------------------------------------------------------ */
@@ -578,6 +584,7 @@ export function mountExplorer(root: HTMLElement): void {
     rebuildKaleidoscope();
     rebuildPolyhedron();
     if (eyehole) placeEyeCamera(true);
+    updateJointReadout();
   }
 
   function buildPositionButtons(): void {
@@ -752,12 +759,45 @@ export function mountExplorer(root: HTMLElement): void {
   capSelect.addEventListener('change', () => {
     capStyle = capSelect.value as TemplateOptions['capStyle'];
     rebuildKaleidoscope();
+    updateJointReadout();
   });
 
+  function numInput(id: string, fallback: number): number {
+    const v = Number(root.querySelector<HTMLInputElement>(id)?.value);
+    return Number.isFinite(v) ? v : fallback;
+  }
+
   function templateOptions(): TemplateOptions {
-    const len = Number((root.querySelector<HTMLInputElement>('#mirror-len') as HTMLInputElement).value) || 150;
-    const tip = Number((root.querySelector<HTMLInputElement>('#tip-cut') as HTMLInputElement).value) || 0;
-    return { mirrorLength: len, tipCut: tip, capStyle };
+    return {
+      ...DEFAULT_TEMPLATE_OPTIONS,
+      mirrorLength: numInput('#mirror-len', 150) || 150,
+      tipCut: Math.max(0, numInput('#tip-cut', 0)),
+      capStyle,
+      joint: ($('#joint-select') as unknown as HTMLSelectElement).value as TemplateOptions['joint'],
+      thickness: Math.max(0, numInput('#sheet-t', 3)),
+      clearance: Math.max(0, numInput('#clearance', 0.1)),
+    };
+  }
+
+  /** seam-by-seam numbers, so the cut is checkable before it's cut */
+  function updateJointReadout(): void {
+    const opts = templateOptions();
+    const el = $('#joint-readout');
+    if (opts.thickness === 0) {
+      el.textContent = 'zero thickness: plain outlines, bevel = half the dihedral';
+      return;
+    }
+    el.innerHTML = jointSummary(tri, opts)
+      .map(
+        (s) =>
+          `seam →${s.toward} ${(Math.round(s.dihedralDeg * 10) / 10).toString()}°: trim/slot ${s.s0.toFixed(2)} mm` +
+          (opts.joint === 'plain' ? '' : ` · ${s.tabs} ${opts.joint === 'tabs' ? 'tabs' : 'fingers'}`),
+      )
+      .join('<br>');
+  }
+  for (const id of ['#joint-select', '#sheet-t', '#clearance', '#mirror-len', '#tip-cut']) {
+    $(id).addEventListener('input', updateJointReadout);
+    $(id).addEventListener('change', updateJointReadout);
   }
 
   const slugName = (): string => {
@@ -886,4 +926,5 @@ export function mountExplorer(root: HTMLElement): void {
   buildPositionButtons();
   rebuildKaleidoscope();
   rebuildPolyhedron();
+  updateJointReadout();
 }

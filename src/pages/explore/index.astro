@@ -111,15 +111,35 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <option value="straight">Straight, equal edge lengths</option>
         </select>
       </label>
+      <label class="field">
+        <span>Joints</span>
+        <select id="joint-select">
+          <option value="tabs" selected>Tabs through slots</option>
+          <option value="fingers">Open finger joints</option>
+          <option value="plain">Plain edges (tape / glue)</option>
+        </select>
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span>Sheet thickness (mm)</span>
+          <input id="sheet-t" type="number" min="0" max="10" step="0.1" value="3" />
+        </label>
+        <label class="field">
+          <span>Fit clearance (mm)</span>
+          <input id="clearance" type="number" min="0" max="1" step="0.05" value="0.1" />
+        </label>
+      </div>
+      <div id="joint-readout" class="joint-readout"></div>
       <button class="btn primary" id="svg-btn" style="width: 100%; margin-top: 0.4rem;">
-        ⬇ Mirror templates — SVG (print at 100%)
+        ⬇ Cut file — SVG (laser, 100%)
       </button>
       <button class="btn primary" id="dxf-btn" style="width: 100%; margin-top: 0.4rem;">
-        ⬇ Mirror templates — DXF (CAD / cutting)
+        ⬇ Cut file — DXF (CAD / laser)
       </button>
       <p class="hint" style="margin-top: 0.5rem;">
-        Three flat panels with exact apex angles, plus the dihedral &amp; bevel angle where each pair of
-        panels meets. The tip cut leaves room for an object cell or diffuser at the small end.
+        For acrylic mirror (silvered on the back). The silvered planes meet exactly on every seam; each
+        panel is slotted on one seam and tabbed on the other. Red = cut, blue = notes. Cut each panel
+        <strong>mirror side up</strong>. Set thickness to 0 for idealized outlines with bevel angles (glass).
       </p>
       <button class="btn" id="stl-btn" style="width: 100%; margin-top: 0.6rem;">
         ⬇ Polyhedron STL (desk model / object ball)
@@ -163,6 +183,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       padding: 0.25rem 0.7rem;
       border-radius: 999px;
       white-space: nowrap;
+    }
+    .joint-readout {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-dim);
+      margin: 0.1rem 0 0.4rem;
+      line-height: 1.5;
     }
     .scope-controls {
       border: 1px solid var(--border);
