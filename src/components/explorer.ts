@@ -436,9 +436,64 @@ export function mountExplorer(root: HTMLElement): void {
     const mirrored = group.filter((g) => g.parity === -1).length;
     const maxDepth = Math.max(...group.map((g) => g.depth));
     const faintest = Math.round(Math.pow(reflectivity, maxDepth) * 100);
+    const poly = scopeObject === 'polyhedron' ? selectedScopePolyhedron() : null;
+    const what = poly ? `1/${group.length} of the ${(poly.name ?? 'polyhedron').toLowerCase()}` : 'the object cell';
     $('#info-counts').textContent = eyehole || xray
       ? `${group.length} images of the cell — ${mirrored} mirror-reversed. The deepest is ${maxDepth} bounces away and keeps ${faintest}% of its light.`
-      : `Outside view: just the real mirrors and the object cell at the tip. Look into the eyehole to see the images.`;
+      : `Outside view: the real mirrors and ${what} at the tip. Look into the eyehole to see the rest.`;
+  }
+
+  /* --- polyhedra a real scope can show -------------------------------- */
+  // A solid can be rebuilt by a cell's mirrors only if it has that cell's
+  // full symmetry group, so each scope offers the uniform polyhedra built
+  // from Schwarz triangles of its own family, star ones included.
+  const polyCache = new Map<number, UniformPolyhedron[]>();
+  function scopePolyhedra(): UniformPolyhedron[] {
+    if (starTri) return [];
+    const order = group.length;
+    const family = order === 24 ? 'tetrahedral' : order === 48 ? 'octahedral' : order === 120 ? 'icosahedral' : null;
+    if (!family) return [];
+    if (!polyCache.has(order)) {
+      const bySig = new Map<string, UniformPolyhedron>();
+      for (const t of allSchwarzTriangles().filter((s) => s.family === family)) {
+        const g = generateGroup(t);
+        for (const id of POSITIONS) {
+          const p = buildUniform(t, id, g);
+          if (p.valid && !bySig.has(p.signature)) bySig.set(p.signature, p);
+        }
+      }
+      const rank = (p: UniformPolyhedron) => (p.convex ? 2 : p.name ? 0 : 1);
+      polyCache.set(
+        order,
+        [...bySig.values()].sort((a, b) => rank(a) - rank(b) || (a.name ?? a.config).localeCompare(b.name ?? b.config)),
+      );
+    }
+    return polyCache.get(order)!;
+  }
+
+  function selectedScopePolyhedron(): UniformPolyhedron | null {
+    const list = scopePolyhedra();
+    return list.find((p) => p.signature === polySelect.value) ?? list[0] ?? null;
+  }
+
+  function refreshPolyOptions(): void {
+    const list = scopePolyhedra();
+    const prev = polySelect.value;
+    polySelect.innerHTML = '';
+    for (const p of list) {
+      const o = document.createElement('option');
+      o.value = p.signature;
+      o.textContent = `${p.name ?? 'Unnamed'} — ${p.config}`;
+      polySelect.appendChild(o);
+    }
+    const favorite = list.find((p) => p.name === 'Great stellated dodecahedron') ?? list.find((p) => !p.convex);
+    polySelect.value = list.some((p) => p.signature === prev) ? prev : (favorite?.signature ?? '');
+    const opt = objectSelect.querySelector<HTMLOptionElement>('option[value="polyhedron"]');
+    if (opt) opt.disabled = list.length === 0;
+    if (list.length === 0 && scopeObject === 'polyhedron') {
+      objectSelect.value = 'shards';
+      objectSelect.dispatchEvent(new Event('change'));
+    }
   }
 
   function rebuildPolyhedron(): void {
@@ -453,7 +508,12 @@ export function mountExplorer(root: HTMLElement): void {
       if (!scopeScene) {
         polyGroup.clear();
         currentHull = null;
-        scopeScene = new ScopeScene(tri, group, tipRatio(), { reflectivity, seamStyle, object: scopeObject });
+        scopeScene = new ScopeScene(tri, group, tipRatio(), {
+          reflectivity,
+          seamStyle,
+          object: scopeObject,
+          polyhedron: scopeObject === 'polyhedron' ? (selectedScopePolyhedron() ?? undefined) : undefined,
+        });
         polyGroup.add(scopeScene.root);
       }
       updateScope();
@@ -712,6 +772,7 @@ export function mountExplorer(root: HTMLElement): void {
     if (scopeOpt) scopeOpt.disabled = !!starTri;
     for (const id of ['#svg-btn', '#dxf-btn']) ($(id) as unknown as HTMLButtonElement).disabled = !!starTri;
     $('#star-note').style.display = starTri ? '' : 'none';
+    refreshPolyOptions();
     scopeScene = null;
     buildPositionButtons();
     rebuildKaleidoscope();
@@ -887,11 +948,19 @@ export function mountExplorer(root: HTMLElement): void {
     rebuildPolyhedron();
   });
   const objectSelect = $('#object-select') as unknown as HTMLSelectElement;
+  const polySelect = $('#poly-select') as unknown as HTMLSelectElement;
+  const polyWrap = $('#poly-wrap');
   objectSelect.addEventListener('change', () => {
     scopeObject = objectSelect.value as ScopeObject;
+    polyWrap.style.display = scopeObject === 'polyhedron' ? '' : 'none';
     scopeScene = null;
     rebuildPolyhedron();
   });
+  polySelect.addEventListener('change', () => {
+    scopeScene = null;
+    rebuildPolyhedron();
+  });
+  refreshPolyOptions();
   const openEndBox = $('#toggle-openend') as unknown as HTMLInputElement;
   openEndBox.addEventListener('change', () => {
     openEndLit = openEndBox.checked;

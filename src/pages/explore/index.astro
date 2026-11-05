@@ -68,7 +68,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             <option value="shards" selected>Loose glass shards</option>
             <option value="stone">Set it on a banded stone</option>
             <option value="rainbow">Rainbow diffraction film</option>
+            <option value="polyhedron">A piece of a polyhedron (stars too)</option>
           </select>
+        </label>
+        <label class="field" id="poly-wrap" style="display: none;">
+          <span>Polyhedron, cut to the cell</span>
+          <select id="poly-select"></select>
+          <span style="margin-top: 0.35rem; font-size: 0.8rem;">
+            Only the part inside the three mirrors sits in the cell. Each scope lists the solids with its own
+            symmetry, and the mirrors rebuild the rest.
+          </span>
         </label>
         <label class="field">
           <span>Mirrors</span>

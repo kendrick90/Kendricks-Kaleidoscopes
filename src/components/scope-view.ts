@@ -26,6 +26,7 @@ import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { foldIntoDomain, orbit, type GroupElement, type SchwarzTriangle } from '../lib/wythoff';
+import type { UniformPolyhedron } from '../lib/uniform';
 
 /* ------------------------------------------------------------------ */
 /* cell geometry                                                       */
@@ -159,7 +160,7 @@ function shardGeometries(): THREE.BufferGeometry[] {
 /* ------------------------------------------------------------------ */
 
 /** What sits at the tip of the scope. */
-export type ScopeObject = 'shards' | 'stone' | 'rainbow';
+export type ScopeObject = 'shards' | 'stone' | 'rainbow' | 'polyhedron';
 
 /** Banded stone, like a zebra-stone slab set right under the tip. */
 function stoneTexture(): THREE.CanvasTexture {
@@ -242,9 +243,107 @@ function finishTexture(cv: HTMLCanvasElement): THREE.CanvasTexture {
 
 const textureCache: Partial<Record<ScopeObject, THREE.CanvasTexture>> = {};
 function objectTexture(obj: ScopeObject): THREE.CanvasTexture | null {
-  if (obj === 'shards') return null;
+  if (obj !== 'stone' && obj !== 'rainbow') return null;
   if (!textureCache[obj]) textureCache[obj] = obj === 'stone' ? stoneTexture() : rainbowTexture();
   return textureCache[obj]!;
+}
+
+/* ------------------------------------------------------------------ */
+/* a polyhedron's piece of the cell                                    */
+/* ------------------------------------------------------------------ */
+
+const FACE_COLORS: Record<number, string> = {
+  3: '#f472b6',
+  4: '#fbbf24',
+  5: '#60a5fa',
+  6: '#34d399',
+  8: '#a78bfa',
+  10: '#2dd4bf',
+  12: '#fb923c',
+};
+
+/** Keep the part of a convex polygon on the cell side (x·n ≥ 0) of a mirror. */
+function clipPolygon(poly: THREE.Vector3[], n: THREE.Vector3): THREE.Vector3[] {
+  const out: THREE.Vector3[] = [];
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i]!;
+    const b = poly[(i + 1) % poly.length]!;
+    const da = a.dot(n);
+    const db = b.dot(n);
+    if (da >= -1e-12) out.push(a);
+    if (da >= -1e-12 !== db >= -1e-12) out.push(a.clone().lerp(b, da / (da - db)));
+  }
+  return out;
+}
+
+/** Keep the part of a segment on the cell side of every mirror, or null. */
+function clipSegment(a0: THREE.Vector3, b0: THREE.Vector3, mirrors: THREE.Vector3[]): [THREE.Vector3, THREE.Vector3] | null {
+  let a = a0.clone();
+  let b = b0.clone();
+  for (const n of mirrors) {
+    const da = a.dot(n);
+    const db = b.dot(n);
+    if (da < 0 && db < 0) return null;
+    if (da < 0) a = a.clone().lerp(b, da / (da - db));
+    else if (db < 0) b = b.clone().lerp(a, db / (db - da));
+  }
+  return a.distanceToSquared(b) > 1e-14 ? [a, b] : null;
+}
+
+/**
+ * The part of a polyhedron (unit circumradius) inside the cell, i.e. on the
+ * inner side of all three mirrors. It is 1/|G| of the solid: the mirrors
+ * rebuild the rest. Faces are fanned from their centers (so star faces work),
+ * each triangle clipped against the three mirror planes, with lighting baked
+ * in the cell's own frame so every image carries the same reflected shading.
+ */
+function polyhedronPiece(poly: UniformPolyhedron, mirrors: THREE.Vector3[], scale: number) {
+  const pos: number[] = [];
+  const col: number[] = [];
+  const L = new THREE.Vector3(0.35, 0.55, 0.76).normalize();
+  const white = new THREE.Color('#ffffff');
+  const vs = poly.vertices;
+  for (const f of poly.faces) {
+    const pts = f.idx.map((i) => vs[i]!);
+    const c = pts.reduce((acc, p) => acc.add(p), new THREE.Vector3()).divideScalar(pts.length);
+    const base = new THREE.Color(FACE_COLORS[f.n] ?? '#94a3b8');
+    if (f.d > 1) base.lerp(white, 0.3);
+    for (let i = 0; i < pts.length; i++) {
+      let tri = [c, pts[i]!, pts[(i + 1) % pts.length]!];
+      for (const n of mirrors) {
+        tri = clipPolygon(tri, n);
+        if (tri.length < 3) break;
+      }
+      if (tri.length < 3) continue;
+      const nrm = new THREE.Vector3().subVectors(tri[1]!, tri[0]!).cross(new THREE.Vector3().subVectors(tri[2]!, tri[0]!));
+      if (nrm.lengthSq() < 1e-18) continue;
+      const shade = 0.42 + 0.58 * Math.abs(nrm.normalize().dot(L));
+      for (let k = 1; k < tri.length - 1; k++) {
+        for (const p of [tri[0]!, tri[k]!, tri[k + 1]!]) {
+          pos.push(p.x * scale, p.y * scale, p.z * scale);
+          col.push(base.r * shade, base.g * shade, base.b * shade);
+        }
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+
+  const edges: [THREE.Vector3, THREE.Vector3][] = [];
+  const seen = new Set<string>();
+  for (const f of poly.faces) {
+    for (let i = 0; i < f.n; i++) {
+      const a = f.idx[i]!;
+      const b = f.idx[(i + 1) % f.n]!;
+      const k = a < b ? `${a},${b}` : `${b},${a}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const seg = clipSegment(vs[a]!, vs[b]!, mirrors);
+      if (seg) edges.push([seg[0].multiplyScalar(scale), seg[1].multiplyScalar(scale)]);
+    }
+  }
+  return { geo, edges };
 }
 
 /* ------------------------------------------------------------------ */
@@ -314,6 +413,8 @@ export interface ScopeOptions {
   /** how mirror joints look: dark hairlines (tight glass) or bright edges (acrylic) */
   seamStyle: 'dark' | 'bright';
   object: ScopeObject;
+  /** for object 'polyhedron': a solid with the cell's symmetry */
+  polyhedron?: UniformPolyhedron;
 }
 
 export interface ScopeUpdate {
@@ -339,6 +440,10 @@ export class ScopeScene {
   private readonly tileEdges: THREE.LineSegments;
   private readonly seams: THREE.LineSegments;
   private readonly openEnd: THREE.Mesh;
+  /** the piece of a polyhedron inside the cell, and its edges */
+  private readonly piece: THREE.InstancedMesh | null = null;
+  private readonly pieceEdgesReal: THREE.LineSegments | null = null;
+  private readonly pieceEdgesAll: THREE.LineSegments | null = null;
   /** in-plane basis of the cell window, for sliding a textured object */
   private readonly winE1: THREE.Vector3;
   private readonly winE2: THREE.Vector3;
@@ -466,6 +571,42 @@ export class ScopeScene {
     );
     this.openEnd.renderOrder = -1;
     this.root.add(this.openEnd);
+
+    // a polyhedron's piece of the cell, sized to sit just inside the tip
+    if (opts.object === 'polyhedron' && opts.polyhedron?.valid) {
+      const { geo, edges } = polyhedronPiece(opts.polyhedron, tri.mirrors, rt * 0.94);
+      this.piece = new THREE.InstancedMesh(
+        geo,
+        new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+        n,
+      );
+      for (let k = 0; k < n; k++) {
+        this.piece.setMatrixAt(k, this.g4[k]!);
+        this.piece.setColorAt(k, col.setScalar(dim[k]!));
+      }
+      this.piece.frustumCulled = false;
+      this.root.add(this.piece);
+
+      const edgeMat = new THREE.LineBasicMaterial({ color: 0x0b0e17, transparent: true, opacity: 0.85 });
+      const segs = (mats: THREE.Matrix4[]) => {
+        const pts: number[] = [];
+        const w = new THREE.Vector3();
+        for (const m of mats) {
+          for (const [a, b] of edges) {
+            for (const p of [a, b]) {
+              w.copy(p).applyMatrix4(m);
+              pts.push(w.x, w.y, w.z);
+            }
+          }
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+        return new THREE.LineSegments(g, edgeMat);
+      };
+      this.pieceEdgesReal = segs([this.g4[0]!]);
+      this.pieceEdgesAll = segs(this.g4);
+      this.root.add(this.pieceEdgesReal, this.pieceEdgesAll);
+    }
   }
 
   /** Keep a direction at least `margin` radians inside every mirror. */
@@ -527,8 +668,13 @@ export class ScopeScene {
       });
     }
 
-    this.diffuser.count = count;
-    this.tileEdges.visible = u.showImages;
+    // a solid object needs no diffuser: it is lit from the open end
+    const solid = this.piece !== null;
+    this.diffuser.count = solid ? 0 : count;
+    if (this.piece) this.piece.count = count;
+    if (this.pieceEdgesReal) this.pieceEdgesReal.visible = !u.showImages;
+    if (this.pieceEdgesAll) this.pieceEdgesAll.visible = u.showImages;
+    this.tileEdges.visible = u.showImages && !solid;
     this.seams.visible = u.showSeams;
     this.openEnd.visible = u.showOpenEnd;
   }
