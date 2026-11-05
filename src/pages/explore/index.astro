@@ -5,7 +5,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 <Base title="Wythoff Explorer · Kendrick's Kaleidoscopes" description="Drag a generator point inside a spherical kaleidoscope and generate every uniform polyhedron live. Export STL files.">
   <div class="explorer-page" id="explorer-root">
-    <div class="explorer-canvas"></div>
+    <div class="explorer-canvas">
+      <div id="eye-overlay" class="eye-overlay" style="display: none;">
+        <span class="eye-hint">Looking into the eyehole · drag to look around · scroll to zoom</span>
+      </div>
+    </div>
 
     <aside class="explorer-panel">
       <h1>Wythoff Explorer</h1>
@@ -34,9 +38,30 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <span>View</span>
         <select id="mode-select">
           <option value="solid" selected>Polyhedron — the abstract solid</option>
-          <option value="scope">Kaleidoscope — what the eye sees</option>
+          <option value="scope">Kaleidoscope — the real instrument</option>
         </select>
       </label>
+
+      <div id="scope-controls" class="scope-controls" style="display: none;">
+        <p class="hint">
+          From outside you see only what's physically there: three mirrors and a little object cell at the
+          tip. The virtual polyhedron exists <em>only</em> for an eye looking in. Drag the white point to
+          move the glass around the cell.
+        </p>
+        <button class="btn primary" id="eye-btn" style="width: 100%;">👁 Look into the eyehole</button>
+        <div class="toggles" style="margin-top: 0.7rem;">
+          <label><input type="checkbox" id="toggle-tumble" checked /> Tumble the cell</label>
+          <label><input type="checkbox" id="toggle-xray" /> X-ray: show images</label>
+        </div>
+        <label class="field" style="margin-top: 0.7rem;">
+          <span>Mirrors</span>
+          <select id="refl-select">
+            <option value="1">Perfect (100% per bounce)</option>
+            <option value="0.95" selected>First-surface (95% per bounce)</option>
+            <option value="0.85">Ordinary glass mirror (85% per bounce)</option>
+          </select>
+        </label>
+      </div>
 
       <div class="readout">
         <div id="info-name" class="info-name">—</div>
@@ -66,7 +91,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         </label>
         <label class="field">
           <span>Tip cut (mm)</span>
-          <input id="tip-cut" type="number" min="0" max="120" value="15" />
+          <input id="tip-cut" type="number" min="0" max="120" value="30" />
         </label>
       </div>
       <label class="field">
@@ -109,6 +134,31 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       height: 100%;
       display: block;
       touch-action: none;
+    }
+    .eye-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      /* the round eyehole: clear in the middle, the tube's dark wall outside */
+      background: radial-gradient(circle closest-side, transparent 90%, rgba(3, 4, 8, 0.97) 99%);
+    }
+    .eye-hint {
+      position: absolute;
+      left: 50%;
+      bottom: 0.9rem;
+      transform: translateX(-50%);
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      background: rgba(11, 14, 23, 0.75);
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .scope-controls {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.8rem 0.9rem 0.2rem;
+      margin-bottom: 0.8rem;
     }
     .explorer-panel {
       border-left: 1px solid var(--border);

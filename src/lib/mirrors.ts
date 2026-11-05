@@ -48,7 +48,7 @@ export interface TemplateOptions {
 
 export const DEFAULT_TEMPLATE_OPTIONS: TemplateOptions = {
   mirrorLength: 150,
-  tipCut: 15,
+  tipCut: 30,
   capStyle: 'sphere',
 };
 

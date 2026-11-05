@@ -15,11 +15,13 @@ import {
   orbit,
   generateGroup,
   wythoffPositions,
+  type GroupElement,
   type SchwarzTriangle,
   type WythoffPosition,
 } from '../lib/wythoff';
 import { geometryToSTL, downloadText } from '../lib/stl';
 import { templatesSVG, templatesDXF, type TemplateOptions } from '../lib/mirrors';
+import { ScopeScene, cellGeometry } from './scope-view';
 
 /* ------------------------------------------------------------------ */
 /* colors                                                              */
@@ -170,6 +172,31 @@ export function mountExplorer(root: HTMLElement): void {
   const toggles: Toggles = { faces: true, edges: true, vertices: true, mirrors: true, tiling: false, sphere: false, panels: false };
   let viewMode: ViewMode = 'solid';
   let capStyle: TemplateOptions['capStyle'] = 'sphere';
+  let group: GroupElement[] = generateGroup(tri);
+
+  // kaleidoscope-mode state
+  let scopeScene: ScopeScene | null = null; // null = needs (re)building
+  let eyehole = false; // camera at the eyehole, looking into the cell
+  let xray = false; // outside view: also draw the virtual images
+  let tumble = true; // animate the object cell
+  let reflectivity = 0.95; // per-bounce light kept by the mirrors
+  let scopeTime = 0;
+  let lookYaw = 0;
+  let lookPitch = 0;
+  let eyeFov = 30;
+  let savedCam: { pos: THREE.Vector3; target: THREE.Vector3; fov: number } | null = null;
+
+  /** tip cut as a fraction of mirror length — the object cell's radius */
+  function tipRatio(): number {
+    const len = Number(root.querySelector<HTMLInputElement>('#mirror-len')?.value) || 150;
+    const tip = Number(root.querySelector<HTMLInputElement>('#tip-cut')?.value) || 0;
+    return THREE.MathUtils.clamp(tip / len, 0.04, 0.7);
+  }
+
+  /** radius at which the generator handle lives (the object cell in scope mode) */
+  function handleRadius(): number {
+    return viewMode === 'scope' ? cellGeometry(tri, tipRatio()).rShard : 1;
+  }
 
   /* --- persistent objects ------------------------------------------ */
   const polyGroup = new THREE.Group(); // faces + edges + vertices
@@ -255,26 +282,31 @@ export function mountExplorer(root: HTMLElement): void {
         side: THREE.DoubleSide,
         depthWrite: false,
       });
+      const rTip = tipRatio();
       for (let i = 0; i < 3; i++) {
         const vj = tri.verts[(i + 1) % 3]!;
         const vk = tri.verts[(i + 2) % 3]!;
         const verts: number[] = [];
-        if (capStyle === 'straight') {
-          verts.push(0, 0, 0, vj.x, vj.y, vj.z, vk.x, vk.y, vk.z);
-        } else {
-          // fan of slerped arc segments so the outer edge follows the sphere
-          const SEG = 24;
-          const omega = Math.acos(THREE.MathUtils.clamp(vj.dot(vk), -1, 1));
-          const so = Math.sin(omega);
-          const arcPt = (t: number) =>
-            new THREE.Vector3()
-              .addScaledVector(vj, Math.sin((1 - t) * omega) / so)
-              .addScaledVector(vk, Math.sin(t * omega) / so);
-          for (let s = 0; s < SEG; s++) {
-            const p1 = arcPt(s / SEG);
-            const p2 = arcPt((s + 1) / SEG);
-            verts.push(0, 0, 0, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
-          }
+        // strip between the straight tip-cut chord (r = rTip) and the outer
+        // end — an arc of the sphere, or a straight chord — same as the
+        // exported cutting template
+        const SEG = capStyle === 'straight' ? 1 : 24;
+        const omega = Math.acos(THREE.MathUtils.clamp(vj.dot(vk), -1, 1));
+        const so = Math.sin(omega);
+        const outerPt = (t: number) =>
+          capStyle === 'straight'
+            ? new THREE.Vector3().lerpVectors(vj, vk, t)
+            : new THREE.Vector3()
+                .addScaledVector(vj, Math.sin((1 - t) * omega) / so)
+                .addScaledVector(vk, Math.sin(t * omega) / so);
+        const tipPt = (t: number) => new THREE.Vector3().lerpVectors(vj, vk, t).multiplyScalar(rTip);
+        for (let s = 0; s < SEG; s++) {
+          const o1 = outerPt(s / SEG);
+          const o2 = outerPt((s + 1) / SEG);
+          const t1 = tipPt(s / SEG);
+          const t2 = tipPt((s + 1) / SEG);
+          verts.push(t1.x, t1.y, t1.z, o1.x, o1.y, o1.z, o2.x, o2.y, o2.z);
+          verts.push(t1.x, t1.y, t1.z, o2.x, o2.y, o2.z, t2.x, t2.y, t2.z);
         }
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(verts), 3));
@@ -285,29 +317,17 @@ export function mountExplorer(root: HTMLElement): void {
 
         // bright rim along the panel's outer edge
         const rimPts: THREE.Vector3[] = [];
-        const omega = Math.acos(THREE.MathUtils.clamp(vj.dot(vk), -1, 1));
-        const so = Math.sin(omega);
-        const SEGR = capStyle === 'straight' ? 1 : 24;
-        for (let s = 0; s <= SEGR; s++) {
-          const t = s / SEGR;
-          rimPts.push(
-            capStyle === 'straight'
-              ? new THREE.Vector3().lerpVectors(vj, vk, t)
-              : new THREE.Vector3()
-                  .addScaledVector(vj, Math.sin((1 - t) * omega) / so)
-                  .addScaledVector(vk, Math.sin(t * omega) / so),
-          );
-        }
+        for (let s = 0; s <= SEG; s++) rimPts.push(outerPt(s / SEG));
         const rim = new THREE.Line(
           new THREE.BufferGeometry().setFromPoints(rimPts),
           new THREE.LineBasicMaterial({ color: MIRROR_COLORS[i], transparent: true, opacity: 0.9 }),
         );
         rim.renderOrder = 6;
         kaleidoGroup.add(rim);
-        // seam edges from the center to each corner
+        // seam edges from the tip cut to each corner
         for (const v of [vj, vk]) {
           const seam = new THREE.Line(
-            new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), v.clone()]),
+            new THREE.BufferGeometry().setFromPoints([v.clone().multiplyScalar(rTip), v.clone()]),
             new THREE.LineBasicMaterial({ color: 0xe5e9f4, transparent: true, opacity: 0.45 }),
           );
           seam.renderOrder = 6;
@@ -316,9 +336,26 @@ export function mountExplorer(root: HTMLElement): void {
       }
     }
 
+    // in scope mode, mark the eyehole and the sight axis down to the apex
+    if (viewMode === 'scope') {
+      const axis = cellGeometry(tri, tipRatio()).axis;
+      const eye = new THREE.Mesh(
+        new THREE.TorusGeometry(0.045, 0.009, 8, 32),
+        new THREE.MeshBasicMaterial({ color: 0xffffff }),
+      );
+      eye.position.copy(axis).multiplyScalar(1.02);
+      eye.lookAt(0, 0, 0);
+      kaleidoGroup.add(eye);
+      const sight = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([axis.clone().multiplyScalar(1.02), new THREE.Vector3()]),
+        new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.03, gapSize: 0.025, transparent: true, opacity: 0.5 }),
+      );
+      sight.computeLineDistances();
+      kaleidoGroup.add(sight);
+    }
+
     // full tiling of the sphere by triangle images, checkerboard by parity
     if (toggles.tiling) {
-      const group = generateGroup(tri);
       const base = sphericalPatch(tri.verts[0], tri.verts[1], tri.verts[2], 6, 1.0);
       const all = new Float32Array(base.length * group.length);
       const colors = new Float32Array(base.length * group.length);
@@ -362,57 +399,45 @@ export function mountExplorer(root: HTMLElement): void {
   /* --- rebuild: the polyhedron itself ------------------------------- */
   let currentHull: THREE.BufferGeometry | null = null;
 
-  // object-cell shards: fixed offsets around the generator, so dragging the
-  // generator "stirs" the cell in kaleidoscope view
-  const SHARD_DEFS = [
-    { off: new THREE.Vector3(0, 0, 0), size: 0.05, color: '#f472b6', geo: 'icosa' },
-    { off: new THREE.Vector3(0.09, 0.03, -0.02), size: 0.035, color: '#fbbf24', geo: 'box' },
-    { off: new THREE.Vector3(-0.05, 0.09, 0.03), size: 0.04, color: '#34d399', geo: 'octa' },
-    { off: new THREE.Vector3(0.02, -0.08, 0.06), size: 0.03, color: '#60a5fa', geo: 'icosa' },
-    { off: new THREE.Vector3(-0.09, -0.03, -0.05), size: 0.026, color: '#a78bfa', geo: 'box' },
-  ] as const;
-
-  function shardGeometry(kind: string, size: number): THREE.BufferGeometry {
-    if (kind === 'box') return new THREE.BoxGeometry(size * 1.5, size * 1.1, size * 1.3);
-    if (kind === 'octa') return new THREE.OctahedronGeometry(size);
-    return new THREE.IcosahedronGeometry(size);
+  /* --- the physical kaleidoscope ------------------------------------- */
+  function updateScope(): void {
+    if (!scopeScene) return;
+    scopeScene.update({ gen, time: scopeTime, showImages: eyehole || xray, showSeams: eyehole });
   }
 
-  function rebuildScopeView(): void {
-    const group = generateGroup(tri);
-    for (const def of SHARD_DEFS) {
-      // park the shard near the generator, folded back into the mirror cell
-      const p = foldIntoDomain(gen.clone().add(def.off), tri);
-      const inst = new THREE.InstancedMesh(
-        shardGeometry(def.geo, def.size),
-        new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.35, metalness: 0.1 }),
-        group.length,
-      );
-      const m4 = new THREE.Matrix4();
-      const v = new THREE.Vector3();
-      group.forEach((g, i) => {
-        v.copy(p).applyMatrix3(g.matrix);
-        m4.makeTranslation(v.x, v.y, v.z);
-        inst.setMatrixAt(i, m4);
-      });
-      polyGroup.add(inst);
-    }
-    $('#info-counts').textContent =
-      `${SHARD_DEFS.length} shards × ${group.length} mirror images — what your eye sees looking into the scope`;
-    updateNameReadout();
+  function scopeReadout(): void {
+    const mirrored = group.filter((g) => g.parity === -1).length;
+    const maxDepth = Math.max(...group.map((g) => g.depth));
+    const faintest = Math.round(Math.pow(reflectivity, maxDepth) * 100);
+    $('#info-counts').textContent = eyehole || xray
+      ? `${group.length} images of the cell — ${mirrored} mirror-reversed. The deepest is ${maxDepth} bounces away and keeps ${faintest}% of its light.`
+      : `Outside view: just the real mirrors and the object cell at the tip. Look into the eyehole to see the images.`;
   }
 
   function rebuildPolyhedron(): void {
-    polyGroup.clear();
-    currentHull = null;
-
-    genHandle.position.copy(gen);
-    genHalo.position.copy(gen);
+    const hr = handleRadius();
+    genHandle.position.copy(gen).multiplyScalar(hr);
+    genHalo.position.copy(gen).multiplyScalar(hr);
+    const hs = viewMode === 'scope' ? 0.45 : 1;
+    genHandle.scale.setScalar(hs);
+    genHalo.scale.setScalar(hs);
 
     if (viewMode === 'scope') {
-      rebuildScopeView();
+      if (!scopeScene) {
+        polyGroup.clear();
+        currentHull = null;
+        scopeScene = new ScopeScene(tri, group, tipRatio(), reflectivity);
+        polyGroup.add(scopeScene.root);
+      }
+      updateScope();
+      scopeReadout();
+      updateNameReadout();
       return;
     }
+
+    scopeScene = null;
+    polyGroup.clear();
+    currentHull = null;
 
     const pts = orbit(gen, tri);
 
@@ -537,10 +562,13 @@ export function mountExplorer(root: HTMLElement): void {
   function setTriangle(p: number, q: number, r: number): void {
     tri = schwarzTriangle(p, q, r);
     positions = wythoffPositions(tri);
+    group = generateGroup(tri);
     gen = foldIntoDomain(gen, tri);
+    scopeScene = null;
     buildPositionButtons();
     rebuildKaleidoscope();
     rebuildPolyhedron();
+    if (eyehole) placeEyeCamera(true);
   }
 
   function buildPositionButtons(): void {
@@ -591,17 +619,111 @@ export function mountExplorer(root: HTMLElement): void {
 
   /* --- view mode + exports ------------------------------------------- */
   const modeSelect = $('#mode-select') as unknown as HTMLSelectElement;
+  const scopeControls = $('#scope-controls');
+  const eyeBtn = $('#eye-btn') as unknown as HTMLButtonElement;
+  const eyeOverlay = $('#eye-overlay');
+
   modeSelect.addEventListener('change', () => {
     viewMode = modeSelect.value as ViewMode;
+    scopeControls.style.display = viewMode === 'scope' ? '' : 'none';
     if (viewMode === 'scope' && !toggles.panels) {
-      // looking "into the scope" only makes sense with the mirrors present
+      // a kaleidoscope needs its mirrors
       toggles.panels = true;
       const box = root.querySelector<HTMLInputElement>('#toggle-panels');
       if (box) box.checked = true;
-      rebuildKaleidoscope();
     }
+    if (viewMode !== 'scope' && eyehole) exitEyehole();
+    scopeScene = null;
+    rebuildKaleidoscope();
     rebuildPolyhedron();
   });
+
+  /* --- the eyehole camera --------------------------------------------- */
+  // The eye sits on the cell's axis just past the wide end of the mirrors,
+  // looking down at the apex. From inside the cell, every mirror is a window
+  // into an image of the cell — so the whole group's worth of copies is what
+  // you see. Dragging looks around; scrolling zooms.
+  function placeEyeCamera(resetLook = false): void {
+    const cell = cellGeometry(tri, tipRatio());
+    if (resetLook) {
+      lookYaw = 0;
+      lookPitch = 0;
+      // fit the floating ball (radius ≈ rTip) with a little dark margin
+      eyeFov = THREE.MathUtils.clamp(((2 * Math.asin(cell.rTip / 0.97)) * 180) / Math.PI * 1.45, 8, 75);
+    }
+    const eyePos = cell.axis.clone().multiplyScalar(0.97);
+    const forward = cell.axis.clone().negate();
+    // "up" toward the first corner of the triangle, so the cell sits square
+    let up = tri.verts[0].clone().addScaledVector(forward, -tri.verts[0].dot(forward));
+    if (up.lengthSq() < 1e-6) up = tri.verts[1].clone().addScaledVector(forward, -tri.verts[1].dot(forward));
+    up.normalize();
+    const right = new THREE.Vector3().crossVectors(forward, up).normalize();
+    const look = forward
+      .clone()
+      .applyAxisAngle(up, lookYaw)
+      .applyAxisAngle(right, lookPitch);
+    camera.position.copy(eyePos);
+    camera.up.copy(up);
+    camera.lookAt(eyePos.clone().add(look));
+    camera.fov = eyeFov;
+    camera.updateProjectionMatrix();
+  }
+
+  function enterEyehole(): void {
+    savedCam = { pos: camera.position.clone(), target: controls.target.clone(), fov: camera.fov };
+    eyehole = true;
+    controls.enabled = false;
+    kaleidoGroup.visible = false; // the mirrors themselves are invisible from inside
+    eyeOverlay.style.display = '';
+    eyeBtn.textContent = '↩ Back to the outside view';
+    placeEyeCamera(true);
+    updateScope();
+    scopeReadout();
+  }
+
+  function exitEyehole(): void {
+    eyehole = false;
+    controls.enabled = true;
+    kaleidoGroup.visible = true;
+    eyeOverlay.style.display = 'none';
+    eyeBtn.textContent = '👁 Look into the eyehole';
+    camera.up.set(0, 1, 0);
+    if (savedCam) {
+      camera.position.copy(savedCam.pos);
+      controls.target.copy(savedCam.target);
+      camera.fov = savedCam.fov;
+      camera.updateProjectionMatrix();
+    }
+    updateScope();
+    scopeReadout();
+  }
+
+  eyeBtn.addEventListener('click', () => (eyehole ? exitEyehole() : enterEyehole()));
+
+  const xrayBox = $('#toggle-xray') as unknown as HTMLInputElement;
+  xrayBox.addEventListener('change', () => {
+    xray = xrayBox.checked;
+    updateScope();
+    scopeReadout();
+  });
+  const tumbleBox = $('#toggle-tumble') as unknown as HTMLInputElement;
+  tumbleBox.addEventListener('change', () => (tumble = tumbleBox.checked));
+  const reflSelect = $('#refl-select') as unknown as HTMLSelectElement;
+  reflSelect.addEventListener('change', () => {
+    reflectivity = Number(reflSelect.value);
+    scopeScene = null;
+    rebuildPolyhedron();
+  });
+
+  // changing the mirror length or tip cut reshapes the cell and the panels
+  for (const id of ['#mirror-len', '#tip-cut']) {
+    $(id).addEventListener('input', () => {
+      scopeScene = null;
+      rebuildKaleidoscope();
+      rebuildPolyhedron();
+      if (eyehole) placeEyeCamera(true);
+    });
+  }
 
   const capSelect = $('#cap-select') as unknown as HTMLSelectElement;
   capSelect.addEventListener('change', () => {
@@ -638,16 +760,23 @@ export function mountExplorer(root: HTMLElement): void {
   const ndc = new THREE.Vector2();
   const unitSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 1);
   let dragging = false;
+  let lookDrag: { x: number; y: number; yaw: number; pitch: number } | null = null;
 
   function pointerToSphere(ev: PointerEvent): THREE.Vector3 | null {
     const rect = renderer.domElement.getBoundingClientRect();
     ndc.set(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
+    unitSphere.radius = handleRadius();
     const hit = new THREE.Vector3();
     return raycaster.ray.intersectSphere(unitSphere, hit) ? hit : null;
   }
 
   renderer.domElement.addEventListener('pointerdown', (ev) => {
+    if (eyehole) {
+      lookDrag = { x: ev.clientX, y: ev.clientY, yaw: lookYaw, pitch: lookPitch };
+      renderer.domElement.setPointerCapture(ev.pointerId);
+      return;
+    }
     const hit = pointerToSphere(ev);
     if (hit && foldIntoDomain(hit, tri).distanceTo(gen) < 0.35) {
       // only grab when the press lands near the generator's fold-image
@@ -664,6 +793,14 @@ export function mountExplorer(root: HTMLElement): void {
   });
 
   renderer.domElement.addEventListener('pointermove', (ev) => {
+    if (lookDrag) {
+      // "grab" the view: content follows the pointer 1:1 at any zoom
+      const k = THREE.MathUtils.degToRad(eyeFov) / Math.max(1, renderer.domElement.clientHeight);
+      lookYaw = THREE.MathUtils.clamp(lookDrag.yaw + (ev.clientX - lookDrag.x) * k, -0.6, 0.6);
+      lookPitch = THREE.MathUtils.clamp(lookDrag.pitch + (ev.clientY - lookDrag.y) * k, -0.6, 0.6);
+      placeEyeCamera();
+      return;
+    }
     if (!dragging) return;
     const hit = pointerToSphere(ev);
     if (!hit) return;
@@ -671,7 +808,23 @@ export function mountExplorer(root: HTMLElement): void {
     rebuildPolyhedron();
   });
 
+  renderer.domElement.addEventListener(
+    'wheel',
+    (ev) => {
+      if (!eyehole) return;
+      ev.preventDefault();
+      eyeFov = THREE.MathUtils.clamp(eyeFov * Math.exp(ev.deltaY * 0.001), 6, 80);
+      placeEyeCamera();
+    },
+    { passive: false },
+  );
+
   renderer.domElement.addEventListener('pointerup', (ev) => {
+    if (lookDrag) {
+      lookDrag = null;
+      renderer.domElement.releasePointerCapture(ev.pointerId);
+      return;
+    }
     if (!dragging) return;
     dragging = false;
     controls.enabled = true;
@@ -695,8 +848,14 @@ export function mountExplorer(root: HTMLElement): void {
   new ResizeObserver(resize).observe(canvasWrap);
   resize();
 
+  const clock = new THREE.Clock();
   renderer.setAnimationLoop(() => {
-    controls.update();
+    const dt = Math.min(clock.getDelta(), 0.1);
+    if (viewMode === 'scope' && tumble && scopeScene) {
+      scopeTime += dt;
+      updateScope();
+    }
+    if (!eyehole) controls.update();
     renderer.render(scene, camera);
   });
 

@@ -134,6 +134,11 @@ export interface GroupElement {
   matrix: THREE.Matrix3;
   /** +1 for rotations (even word length), −1 for reflections (odd). */
   parity: 1 | -1;
+  /**
+   * Shortest word length in the generating reflections. Physically: how many
+   * mirror bounces light takes to reach your eye from this image.
+   */
+  depth: number;
 }
 
 function reflectionMatrix(n: THREE.Vector3): THREE.Matrix3 {
@@ -157,21 +162,23 @@ function matricesEqual(a: THREE.Matrix3, b: THREE.Matrix3): boolean {
 }
 
 /**
- * Generate the full reflection group as explicit 3×3 matrices (with parity),
- * by BFS over words in the three generating reflections. Order ≤ 120 for the
- * polyhedral groups, 4n for dihedral (2 2 n).
+ * Generate the full reflection group as explicit 3×3 matrices (with parity
+ * and depth), by breadth-first search over words in the three generating
+ * reflections — BFS so that `depth` is the true shortest word length.
+ * elements[0] is always the identity. Order ≤ 120 for the polyhedral groups,
+ * 4n for dihedral (2 2 n).
  */
 export function generateGroup(tri: SchwarzTriangle): GroupElement[] {
   const gens = tri.mirrors.map(reflectionMatrix);
   const identity = new THREE.Matrix3().identity();
-  const elements: GroupElement[] = [{ matrix: identity, parity: 1 }];
+  const elements: GroupElement[] = [{ matrix: identity, parity: 1, depth: 0 }];
   const queue: GroupElement[] = [...elements];
   while (queue.length > 0 && elements.length <= tri.groupOrder + 8) {
-    const g = queue.pop()!;
+    const g = queue.shift()!;
     for (const gen of gens) {
       const m = new THREE.Matrix3().multiplyMatrices(gen, g.matrix);
       if (!elements.some((e) => matricesEqual(e.matrix, m))) {
-        const el: GroupElement = { matrix: m, parity: (g.parity * -1) as 1 | -1 };
+        const el: GroupElement = { matrix: m, parity: (g.parity * -1) as 1 | -1, depth: g.depth + 1 };
         elements.push(el);
         queue.push(el);
       }
