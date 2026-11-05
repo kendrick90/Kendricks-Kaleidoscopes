@@ -415,6 +415,8 @@ export interface ScopeOptions {
   object: ScopeObject;
   /** for object 'polyhedron': a solid with the cell's symmetry */
   polyhedron?: UniformPolyhedron;
+  /** circumradius of that solid, as a fraction of the mirror length */
+  objectRadius?: number;
 }
 
 export interface ScopeUpdate {
@@ -572,9 +574,11 @@ export class ScopeScene {
     this.openEnd.renderOrder = -1;
     this.root.add(this.openEnd);
 
-    // a polyhedron's piece of the cell, sized to sit just inside the tip
+    // a polyhedron's piece of the cell. It is sized against the mirror
+    // length, not the tip: a star's spikes reach up into the mirror tube
+    // along the cell's seams, and only the core sits down in the window.
     if (opts.object === 'polyhedron' && opts.polyhedron?.valid) {
-      const { geo, edges } = polyhedronPiece(opts.polyhedron, tri.mirrors, rt * 0.94);
+      const { geo, edges } = polyhedronPiece(opts.polyhedron, tri.mirrors, opts.objectRadius ?? 0.55);
       this.piece = new THREE.InstancedMesh(
         geo,
         new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }),

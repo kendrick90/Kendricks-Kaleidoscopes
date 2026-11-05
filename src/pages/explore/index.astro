@@ -74,6 +74,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <label class="field" id="poly-wrap" style="display: none;">
           <span>Polyhedron, cut to the cell</span>
           <select id="poly-select"></select>
+          <span style="margin-top: 0.5rem;">Solid's size (% of mirror length)</span>
+          <input id="obj-size" type="number" min="10" max="95" step="5" value="55" />
           <span style="margin-top: 0.35rem; font-size: 0.8rem;">
             Only the part inside the three mirrors sits in the cell. Each scope lists the solids with its own
             symmetry, and the mirrors rebuild the rest.

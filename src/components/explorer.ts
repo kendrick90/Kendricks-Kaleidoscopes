@@ -438,9 +438,39 @@ export function mountExplorer(root: HTMLElement): void {
     const faintest = Math.round(Math.pow(reflectivity, maxDepth) * 100);
     const poly = scopeObject === 'polyhedron' ? selectedScopePolyhedron() : null;
     const what = poly ? `1/${group.length} of the ${(poly.name ?? 'polyhedron').toLowerCase()}` : 'the object cell';
+    const where = poly ? ` ${vertexPlacement(poly)}` : '';
     $('#info-counts').textContent = eyehole || xray
-      ? `${group.length} images of the cell — ${mirrored} mirror-reversed. The deepest is ${maxDepth} bounces away and keeps ${faintest}% of its light.`
-      : `Outside view: the real mirrors and ${what} at the tip. Look into the eyehole to see the rest.`;
+      ? `${group.length} images of the cell — ${mirrored} mirror-reversed. The deepest is ${maxDepth} bounces away and keeps ${faintest}% of its light.${where}`
+      : `Outside view: the real mirrors and ${what}.${where} Look into the eyehole to see the rest.`;
+  }
+
+  /** circumradius of a polyhedron object, as a fraction of mirror length */
+  function objectRadius(): number {
+    const v = Number(root.querySelector<HTMLInputElement>('#obj-size')?.value);
+    return THREE.MathUtils.clamp((Number.isFinite(v) ? v : 55) / 100, 0.1, 0.95);
+  }
+
+  /**
+   * Where the solid's vertex lands in the cell: every vertex of a uniform
+   * polyhedron with the cell's symmetry folds to one point of the cell, on a
+   * corner seam, on a mirror, or inside. A vertex on a corner seam means a
+   * spike (or corner) running up that seam into the tube.
+   */
+  function vertexPlacement(poly: UniformPolyhedron): string {
+    const v = foldIntoDomain(poly.vertices[0]!.clone(), tri);
+    const marks = [tri.p, tri.q, tri.r];
+    const ang = (k: number) => `${Math.round((180 / marks[k]!) * 10) / 10}°`;
+    for (let k = 0; k < 3; k++) {
+      if (v.dot(tri.verts[k]) > 1 - 1e-7) {
+        return `Its vertices lie on the ${ang(k)} corner seam (a ${marks[k]}-fold axis), so each spike runs up that seam, and the ${2 * marks[k]!} reflections around it close the spike.`;
+      }
+    }
+    const on = [0, 1, 2].filter((i) => Math.abs(v.dot(tri.mirrors[i]!)) < 1e-7);
+    if (on.length === 1) {
+      const i = on[0]!;
+      return `Its vertices lie on the mirror between the ${ang((i + 1) % 3)} and ${ang((i + 2) % 3)} corners.`;
+    }
+    return 'Its vertex sits inside the cell, off every mirror.';
   }
 
   /* --- polyhedra a real scope can show -------------------------------- */
@@ -513,6 +543,7 @@ export function mountExplorer(root: HTMLElement): void {
           seamStyle,
           object: scopeObject,
           polyhedron: scopeObject === 'polyhedron' ? (selectedScopePolyhedron() ?? undefined) : undefined,
+          objectRadius: objectRadius(),
         });
         polyGroup.add(scopeScene.root);
       }
@@ -879,7 +910,9 @@ export function mountExplorer(root: HTMLElement): void {
       lookYaw = 0;
       lookPitch = 0;
       // fit the floating ball (radius ≈ rTip) with a little dark margin
-      eyeFov = THREE.MathUtils.clamp(((2 * Math.asin(cell.rTip / 0.97)) * 180) / Math.PI * 1.45, 8, 75);
+      // fit the floating ball (the tip window, or the solid) with a dark margin
+      const ball = scopeObject === 'polyhedron' ? objectRadius() : cell.rTip;
+      eyeFov = THREE.MathUtils.clamp(((2 * Math.asin(Math.min(0.95, ball / 0.97))) * 180) / Math.PI * 1.3, 8, 100);
     }
     const eyePos = cell.axis.clone().multiplyScalar(0.97);
     const forward = cell.axis.clone().negate();
@@ -959,6 +992,11 @@ export function mountExplorer(root: HTMLElement): void {
   polySelect.addEventListener('change', () => {
     scopeScene = null;
     rebuildPolyhedron();
+  });
+  $('#obj-size').addEventListener('input', () => {
+    scopeScene = null;
+    rebuildPolyhedron();
+    if (eyehole) placeEyeCamera(true);
   });
   refreshPolyOptions();
   const openEndBox = $('#toggle-openend') as unknown as HTMLInputElement;

@@ -285,7 +285,7 @@ const NAMES: Record<string, string> = {
   '5.5/3.5.5/3.5.5/3': 'Ditrigonal dodecadodecahedron',
   '(3.5.3.5.3.5)/2': 'Great ditrigonal icosidodecahedron',
   '10.10.5/2': 'Truncated great dodecahedron',
-  '6.6.5/2': 'Great truncated icosahedron',
+  '6.6.5/2': 'Truncated great icosahedron',
   '5.10/3.10/3': 'Small stellated truncated dodecahedron',
   '3.10/3.10/3': 'Great stellated truncated dodecahedron',
   '3.8/3.8/3': 'Stellated truncated hexahedron',
@@ -319,14 +319,29 @@ const NAMES: Record<string, string> = {
 
 /** Canonical form of a cyclic configuration: min over rotations and reversals. */
 function canonicalCycle(parts: string[]): string {
-  let best: string | null = null;
+  // compare faces numerically (n, then d), so the cycle reads from its
+  // smallest face the conventional way: 3.10.10, not 10.10.3
+  const val = (s: string) => {
+    const [n, d] = s.split('/').map(Number);
+    return [n!, d ?? 1] as const;
+  };
+  const less = (a: string[], b: string[]) => {
+    for (let i = 0; i < a.length; i++) {
+      const [an, ad] = val(a[i]!);
+      const [bn, bd] = val(b[i]!);
+      if (an !== bn) return an < bn;
+      if (ad !== bd) return ad < bd;
+    }
+    return false;
+  };
+  let best: string[] | null = null;
   for (const seq of [parts, [...parts].reverse()]) {
     for (let k = 0; k < seq.length; k++) {
-      const s = [...seq.slice(k), ...seq.slice(0, k)].join('.');
-      if (best === null || s < best) best = s;
+      const s = [...seq.slice(k), ...seq.slice(0, k)];
+      if (best === null || less(s, best)) best = s;
     }
   }
-  return best ?? '';
+  return (best ?? []).join('.');
 }
 const NAME_LOOKUP = new Map<string, string>(
   Object.entries(NAMES).map(([cfg, name]) => {
