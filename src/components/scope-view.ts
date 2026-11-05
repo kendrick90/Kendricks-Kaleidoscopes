@@ -155,8 +155,166 @@ function shardGeometries(): THREE.BufferGeometry[] {
 }
 
 /* ------------------------------------------------------------------ */
+/* object-cell textures (procedural, built once)                       */
+/* ------------------------------------------------------------------ */
+
+/** What sits at the tip of the scope. */
+export type ScopeObject = 'shards' | 'stone' | 'rainbow';
+
+/** Banded stone, like a zebra-stone slab set right under the tip. */
+function stoneTexture(): THREE.CanvasTexture {
+  const N = 512;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const ctx = cv.getContext('2d')!;
+  const img = ctx.createImageData(N, N);
+  const dark = [38, 31, 25];
+  const mid = [104, 86, 66];
+  const light = [228, 214, 190];
+  const hash = (x: number, y: number) => {
+    const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      // wavy strata: low-frequency warps on top of a steady banding
+      const w =
+        y * 0.05 +
+        2.4 * Math.sin(x * 0.011 + 0.7) +
+        1.2 * Math.sin(x * 0.029 + y * 0.009) +
+        0.55 * Math.sin(x * 0.083 - y * 0.031);
+      const coarse = 0.5 + 0.5 * Math.sin(w);
+      const fine = 0.5 + 0.5 * Math.sin(w * 3.3 + 1.4 * Math.sin(x * 0.047));
+      let t = Math.pow(coarse, 1.6) * 0.75 + fine * 0.25;
+      t += (hash(x, y) - 0.5) * 0.12; // grain
+      t = Math.min(1, Math.max(0, t));
+      const a = t < 0.5 ? dark : mid;
+      const b = t < 0.5 ? mid : light;
+      const k = t < 0.5 ? t * 2 : (t - 0.5) * 2;
+      const o = (y * N + x) * 4;
+      img.data[o] = a[0]! + (b[0]! - a[0]!) * k;
+      img.data[o + 1] = a[1]! + (b[1]! - a[1]!) * k;
+      img.data[o + 2] = a[2]! + (b[2]! - a[2]!) * k;
+      img.data[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return finishTexture(cv);
+}
+
+/** Diffraction / holographic film: smooth rainbow sweeps with a hot center. */
+function rainbowTexture(): THREE.CanvasTexture {
+  const N = 512;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const ctx = cv.getContext('2d')!;
+  const img = ctx.createImageData(N, N);
+  const c = new THREE.Color();
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const u = x / N;
+      const v = y / N;
+      const hue = (((u * 1.45 + 0.2 * Math.sin(v * 9 + u * 5) + 0.55 * v) % 1) + 1) % 1;
+      const r = Math.hypot(u - 0.5, v - 0.5);
+      // a small white-hot spot where the light comes through, saturated
+      // spectral sweeps everywhere else
+      const glow = Math.exp(-r * r * 70);
+      c.setHSL(hue, 1 - 0.65 * glow, 0.46 + 0.5 * glow);
+      const o = (y * N + x) * 4;
+      img.data[o] = c.r * 255;
+      img.data[o + 1] = c.g * 255;
+      img.data[o + 2] = c.b * 255;
+      img.data[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return finishTexture(cv);
+}
+
+function finishTexture(cv: HTMLCanvasElement): THREE.CanvasTexture {
+  const tex = new THREE.CanvasTexture(cv);
+  // mirrored wrap: sliding the slab never shows a tiling seam
+  tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
+  tex.center.set(0.5, 0.5);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const textureCache: Partial<Record<ScopeObject, THREE.CanvasTexture>> = {};
+function objectTexture(obj: ScopeObject): THREE.CanvasTexture | null {
+  if (obj === 'shards') return null;
+  if (!textureCache[obj]) textureCache[obj] = obj === 'stone' ? stoneTexture() : rainbowTexture();
+  return textureCache[obj]!;
+}
+
+/* ------------------------------------------------------------------ */
+/* the open wide end: room light, with your head in the way            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * A sphere at the mirror length (r = 1) standing in for "whatever is past
+ * the open wide end of the cell". For each direction the shader folds the
+ * point back into the fundamental cell — counting reflections, which in a
+ * Coxeter group is exactly the bounce count — then shows room light, except
+ * within the head's shadow around the sight axis. This produces the bright
+ * polygons centered on the mirror corners in a daylight photo through a
+ * real scope.
+ */
+function openEndMaterial(tri: SchwarzTriangle, axis: THREE.Vector3, headRadius: number, reflectivity: number) {
+  return new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    uniforms: {
+      uN0: { value: tri.mirrors[0].clone() },
+      uN1: { value: tri.mirrors[1].clone() },
+      uN2: { value: tri.mirrors[2].clone() },
+      uAxis: { value: axis.clone() },
+      uHead: { value: headRadius },
+      uRefl: { value: reflectivity },
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vPos;
+      void main() {
+        vPos = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uN0, uN1, uN2, uAxis;
+      uniform float uHead, uRefl;
+      varying vec3 vPos;
+      void main() {
+        vec3 d = normalize(vPos);
+        float bounces = 0.0;
+        for (int i = 0; i < 64; i++) {
+          float a = dot(d, uN0);
+          if (a < 0.0) { d -= 2.0 * a * uN0; bounces += 1.0; continue; }
+          a = dot(d, uN1);
+          if (a < 0.0) { d -= 2.0 * a * uN1; bounces += 1.0; continue; }
+          a = dot(d, uN2);
+          if (a < 0.0) { d -= 2.0 * a * uN2; bounces += 1.0; continue; }
+          break;
+        }
+        float ang = acos(clamp(dot(d, uAxis), -1.0, 1.0));
+        float lit = smoothstep(uHead * 0.9, uHead * 1.08, ang);
+        // a soft daylight gradient, identical in every image of the cell
+        vec3 room = mix(vec3(0.70, 0.76, 0.86), vec3(0.98, 0.98, 1.0), smoothstep(uHead, uHead * 2.2, ang));
+        vec3 head = vec3(0.025, 0.028, 0.035);
+        gl_FragColor = vec4(mix(head, room, lit) * pow(uRefl, bounces), 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
+/* ------------------------------------------------------------------ */
 /* the scene                                                           */
 /* ------------------------------------------------------------------ */
+
+export interface ScopeOptions {
+  /** fraction of light kept per bounce */
+  reflectivity: number;
+  /** how mirror joints look: dark hairlines (tight glass) or bright edges (acrylic) */
+  seamStyle: 'dark' | 'bright';
+  object: ScopeObject;
+}
 
 export interface ScopeUpdate {
   gen: THREE.Vector3;
@@ -165,29 +323,38 @@ export interface ScopeUpdate {
   showImages: boolean;
   /** draw the images of the mirror joints */
   showSeams: boolean;
+  /** draw the lit open end (only meaningful from the eyehole) */
+  showOpenEnd: boolean;
 }
 
 export class ScopeScene {
   readonly root = new THREE.Group();
   readonly cell: CellGeometry;
   private readonly tri: SchwarzTriangle;
+  private readonly opts: ScopeOptions;
   private readonly g4: THREE.Matrix4[];
   private readonly shardMeshes: THREE.InstancedMesh[] = [];
   private readonly diffuser: THREE.InstancedMesh;
+  private readonly texture: THREE.CanvasTexture | null;
   private readonly tileEdges: THREE.LineSegments;
   private readonly seams: THREE.LineSegments;
+  private readonly openEnd: THREE.Mesh;
+  /** in-plane basis of the cell window, for sliding a textured object */
+  private readonly winE1: THREE.Vector3;
+  private readonly winE2: THREE.Vector3;
   private readonly tmpM = new THREE.Matrix4();
   private readonly tmpL = new THREE.Matrix4();
   private readonly tmpQ = new THREE.Quaternion();
   private readonly tmpQ2 = new THREE.Quaternion();
   private readonly baseQ: THREE.Quaternion[];
 
-  constructor(tri: SchwarzTriangle, group: GroupElement[], rTip: number, reflectivity: number) {
+  constructor(tri: SchwarzTriangle, group: GroupElement[], rTip: number, opts: ScopeOptions) {
     this.tri = tri;
+    this.opts = opts;
     this.cell = cellGeometry(tri, rTip);
     this.g4 = group.map((g) => new THREE.Matrix4().setFromMatrix3(g.matrix));
     const n = group.length;
-    const dim = group.map((g) => Math.pow(reflectivity, g.depth));
+    const dim = group.map((g) => Math.pow(opts.reflectivity, g.depth));
     const col = new THREE.Color();
 
     // shards — one InstancedMesh per shard, one instance per group element
@@ -195,30 +362,46 @@ export class ScopeScene {
     this.baseQ = SHARDS.map(() =>
       new THREE.Quaternion().setFromEuler(new THREE.Euler(rndQ() * 6.28, rndQ() * 6.28, rndQ() * 6.28)),
     );
-    const geos = shardGeometries();
-    SHARDS.forEach((_, i) => {
-      const mesh = new THREE.InstancedMesh(
-        geos[i]!,
-        new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }),
-        n,
-      );
-      for (let k = 0; k < n; k++) mesh.setColorAt(k, col.setScalar(dim[k]!));
-      mesh.frustumCulled = false;
-      this.shardMeshes.push(mesh);
-      this.root.add(mesh);
-    });
+    if (opts.object === 'shards') {
+      const geos = shardGeometries();
+      SHARDS.forEach((_, i) => {
+        const mesh = new THREE.InstancedMesh(
+          geos[i]!,
+          new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+          n,
+        );
+        for (let k = 0; k < n; k++) mesh.setColorAt(k, col.setScalar(dim[k]!));
+        mesh.frustumCulled = false;
+        this.shardMeshes.push(mesh);
+        this.root.add(mesh);
+      });
+    }
 
-    // diffuser: the lit back wall of the object cell, a flat triangle
-    const { rDiff, rTip: rt } = this.cell;
+    // diffuser / object face: a flat triangle at the back of the cell.
+    // Textured objects get planar UVs in the window's own frame, so every
+    // image carries the same (reflected) texture.
+    const { rDiff, rTip: rt, axis } = this.cell;
     const [A, B, C] = tri.verts;
-    const diffGeo = new THREE.BufferGeometry().setFromPoints([
-      A.clone().multiplyScalar(rDiff),
-      B.clone().multiplyScalar(rDiff),
-      C.clone().multiplyScalar(rDiff),
-    ]);
+    const ref = Math.abs(axis.z) < 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
+    this.winE1 = new THREE.Vector3().crossVectors(axis, ref).normalize();
+    this.winE2 = new THREE.Vector3().crossVectors(axis, this.winE1);
+    const corners = [A, B, C].map((p) => p.clone().multiplyScalar(rDiff));
+    const extent = Math.max(...corners.map((p) => Math.hypot(p.dot(this.winE1), p.dot(this.winE2))));
+    const uvScale = 0.42 / extent; // the window covers ~84% of the texture
+    const diffGeo = new THREE.BufferGeometry().setFromPoints(corners);
+    diffGeo.setAttribute(
+      'uv',
+      new THREE.Float32BufferAttribute(
+        corners.flatMap((p) => [0.5 + p.dot(this.winE1) * uvScale, 0.5 + p.dot(this.winE2) * uvScale]),
+        2,
+      ),
+    );
+    this.texture = objectTexture(opts.object);
     this.diffuser = new THREE.InstancedMesh(
       diffGeo,
-      new THREE.MeshBasicMaterial({ color: 0xfff1d6, side: THREE.DoubleSide }),
+      this.texture
+        ? new THREE.MeshBasicMaterial({ map: this.texture, side: THREE.DoubleSide })
+        : new THREE.MeshBasicMaterial({ color: 0xfff1d6, side: THREE.DoubleSide }),
       n,
     );
     for (let k = 0; k < n; k++) {
@@ -231,10 +414,10 @@ export class ScopeScene {
     // faint lines where diffuser images meet (imperfect mirror edges)
     const edgePts: number[] = [];
     const v = new THREE.Vector3();
-    const corners = [A, B, C].map((p) => p.clone().multiplyScalar(rDiff * 1.004));
+    const lifted = corners.map((p) => p.clone().multiplyScalar(1.004));
     for (const m of this.g4) {
       for (let e = 0; e < 3; e++) {
-        for (const p of [corners[e]!, corners[(e + 1) % 3]!]) {
+        for (const p of [lifted[e]!, lifted[(e + 1) % 3]!]) {
           v.copy(p).applyMatrix4(m);
           edgePts.push(v.x, v.y, v.z);
         }
@@ -244,11 +427,17 @@ export class ScopeScene {
     edgeGeo.setAttribute('position', new THREE.Float32BufferAttribute(edgePts, 3));
     this.tileEdges = new THREE.LineSegments(
       edgeGeo,
-      new THREE.LineBasicMaterial({ color: 0x3a2a1a, transparent: true, opacity: 0.35 }),
+      new THREE.LineBasicMaterial({
+        color: opts.seamStyle === 'bright' ? 0xf1f5fb : 0x3a2a1a,
+        transparent: true,
+        opacity: opts.seamStyle === 'bright' ? 0.4 : 0.35,
+      }),
     );
     this.root.add(this.tileEdges);
 
-    // mirror joints: the three seam lines of the cell and all their images
+    // mirror joints: the three seam lines of the cell and all their images.
+    // Tight glass joints read as dark hairlines; the polished edge of
+    // laser-cut acrylic catches light and reads bright.
     const seamDirs: THREE.Vector3[] = [];
     for (const corner of tri.verts) {
       for (const d of orbit(corner, tri)) {
@@ -256,16 +445,27 @@ export class ScopeScene {
       }
     }
     const seamPts: number[] = [];
-    for (const d of seamDirs) {
-      seamPts.push(d.x * rt, d.y * rt, d.z * rt, d.x, d.y, d.z);
-    }
+    for (const d of seamDirs) seamPts.push(d.x * rt, d.y * rt, d.z * rt, d.x, d.y, d.z);
     const seamGeo = new THREE.BufferGeometry();
     seamGeo.setAttribute('position', new THREE.Float32BufferAttribute(seamPts, 3));
     this.seams = new THREE.LineSegments(
       seamGeo,
-      new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.7 }),
+      new THREE.LineBasicMaterial({
+        color: opts.seamStyle === 'bright' ? 0xe8eef7 : 0x000000,
+        transparent: true,
+        opacity: opts.seamStyle === 'bright' ? 0.6 : 0.7,
+      }),
     );
     this.root.add(this.seams);
+
+    // the open wide end. The head blocks a little more than the inscribed
+    // circle, so the light comes in around the corners of the opening.
+    this.openEnd = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 96, 48),
+      openEndMaterial(tri, axis, this.cell.inradius * 1.25, opts.reflectivity),
+    );
+    this.openEnd.renderOrder = -1;
+    this.root.add(this.openEnd);
   }
 
   /** Keep a direction at least `margin` radians inside every mirror. */
@@ -288,38 +488,48 @@ export class ScopeScene {
   update(u: ScopeUpdate): void {
     const { inradius, rShard } = this.cell;
     const gen = u.gen.clone().normalize();
-    const ref = Math.abs(gen.z) < 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
-    const e1 = new THREE.Vector3().crossVectors(gen, ref).normalize();
-    const e2 = new THREE.Vector3().crossVectors(gen, e1);
     const count = u.showImages ? this.g4.length : 1;
-    const pos = new THREE.Vector3();
-    const scl = new THREE.Vector3();
 
-    SHARDS.forEach((def, i) => {
-      // drift around the generator; folding makes shards bounce off mirrors
-      const ang = def.phase + def.drift * u.time;
-      const dir = gen
-        .clone()
-        .addScaledVector(e1, inradius * def.orbitR * Math.cos(ang))
-        .addScaledVector(e2, inradius * def.orbitR * Math.sin(ang));
-      const folded = this.pushInside(foldIntoDomain(dir, this.tri), inradius * def.size * 0.55);
-      pos.copy(folded).multiplyScalar(rShard);
-      this.tmpQ2.setFromAxisAngle(def.spinAxis.clone().normalize(), def.spin * u.time);
-      this.tmpQ.multiplyQuaternions(this.tmpQ2, this.baseQ[i]!);
-      scl.setScalar(inradius * def.size * rShard);
-      this.tmpL.compose(pos, this.tmpQ, scl);
+    if (this.texture) {
+      // dragging slides the slab under the tip; tumbling slowly turns it
+      const k = 0.42 / Math.max(1e-6, inradius * 2.2);
+      this.texture.offset.set(gen.dot(this.winE1) * k, gen.dot(this.winE2) * k);
+      this.texture.rotation = u.time * 0.06;
+    }
 
-      const mesh = this.shardMeshes[i]!;
-      for (let k = 0; k < count; k++) {
-        this.tmpM.multiplyMatrices(this.g4[k]!, this.tmpL);
-        mesh.setMatrixAt(k, this.tmpM);
-      }
-      mesh.count = count;
-      mesh.instanceMatrix.needsUpdate = true;
-    });
+    if (this.shardMeshes.length > 0) {
+      const ref = Math.abs(gen.z) < 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
+      const e1 = new THREE.Vector3().crossVectors(gen, ref).normalize();
+      const e2 = new THREE.Vector3().crossVectors(gen, e1);
+      const pos = new THREE.Vector3();
+      const scl = new THREE.Vector3();
+      SHARDS.forEach((def, i) => {
+        // drift around the generator; folding makes shards bounce off mirrors
+        const ang = def.phase + def.drift * u.time;
+        const dir = gen
+          .clone()
+          .addScaledVector(e1, inradius * def.orbitR * Math.cos(ang))
+          .addScaledVector(e2, inradius * def.orbitR * Math.sin(ang));
+        const folded = this.pushInside(foldIntoDomain(dir, this.tri), inradius * def.size * 0.55);
+        pos.copy(folded).multiplyScalar(rShard);
+        this.tmpQ2.setFromAxisAngle(def.spinAxis.clone().normalize(), def.spin * u.time);
+        this.tmpQ.multiplyQuaternions(this.tmpQ2, this.baseQ[i]!);
+        scl.setScalar(inradius * def.size * rShard);
+        this.tmpL.compose(pos, this.tmpQ, scl);
+
+        const mesh = this.shardMeshes[i]!;
+        for (let k = 0; k < count; k++) {
+          this.tmpM.multiplyMatrices(this.g4[k]!, this.tmpL);
+          mesh.setMatrixAt(k, this.tmpM);
+        }
+        mesh.count = count;
+        mesh.instanceMatrix.needsUpdate = true;
+      });
+    }
 
     this.diffuser.count = count;
     this.tileEdges.visible = u.showImages;
     this.seams.visible = u.showSeams;
+    this.openEnd.visible = u.showOpenEnd;
   }
 }

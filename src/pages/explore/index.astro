@@ -52,13 +52,23 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <div class="toggles" style="margin-top: 0.7rem;">
           <label><input type="checkbox" id="toggle-tumble" checked /> Tumble the cell</label>
           <label><input type="checkbox" id="toggle-xray" /> X-ray: show images</label>
+          <label style="grid-column: span 2;"><input type="checkbox" id="toggle-openend" checked /> Room light through the open end</label>
         </div>
         <label class="field" style="margin-top: 0.7rem;">
+          <span>In the object cell</span>
+          <select id="object-select">
+            <option value="shards" selected>Loose glass shards</option>
+            <option value="stone">Set it on a banded stone</option>
+            <option value="rainbow">Rainbow diffraction film</option>
+          </select>
+        </label>
+        <label class="field">
           <span>Mirrors</span>
           <select id="refl-select">
-            <option value="1">Perfect (100% per bounce)</option>
-            <option value="0.95" selected>First-surface (95% per bounce)</option>
-            <option value="0.85">Ordinary glass mirror (85% per bounce)</option>
+            <option value="0.95:dark" selected>First-surface glass — 95%, hairline joints</option>
+            <option value="0.85:bright">Laser-cut acrylic mirror — 85%, bright edges</option>
+            <option value="0.85:dark">Ordinary glass mirror — 85%, dark joints</option>
+            <option value="1:dark">Perfect — 100% per bounce</option>
           </select>
         </label>
       </div>

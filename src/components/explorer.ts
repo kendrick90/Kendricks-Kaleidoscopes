@@ -21,7 +21,7 @@ import {
 } from '../lib/wythoff';
 import { geometryToSTL, downloadText } from '../lib/stl';
 import { templatesSVG, templatesDXF, type TemplateOptions } from '../lib/mirrors';
-import { ScopeScene, cellGeometry } from './scope-view';
+import { ScopeScene, cellGeometry, type ScopeObject, type ScopeOptions } from './scope-view';
 
 /* ------------------------------------------------------------------ */
 /* colors                                                              */
@@ -180,6 +180,9 @@ export function mountExplorer(root: HTMLElement): void {
   let xray = false; // outside view: also draw the virtual images
   let tumble = true; // animate the object cell
   let reflectivity = 0.95; // per-bounce light kept by the mirrors
+  let seamStyle: ScopeOptions['seamStyle'] = 'dark';
+  let scopeObject: ScopeObject = 'shards';
+  let openEndLit = true; // room light coming in past your head
   let scopeTime = 0;
   let lookYaw = 0;
   let lookPitch = 0;
@@ -402,7 +405,13 @@ export function mountExplorer(root: HTMLElement): void {
   /* --- the physical kaleidoscope ------------------------------------- */
   function updateScope(): void {
     if (!scopeScene) return;
-    scopeScene.update({ gen, time: scopeTime, showImages: eyehole || xray, showSeams: eyehole });
+    scopeScene.update({
+      gen,
+      time: scopeTime,
+      showImages: eyehole || xray,
+      showSeams: eyehole,
+      showOpenEnd: eyehole && openEndLit,
+    });
   }
 
   function scopeReadout(): void {
@@ -426,7 +435,7 @@ export function mountExplorer(root: HTMLElement): void {
       if (!scopeScene) {
         polyGroup.clear();
         currentHull = null;
-        scopeScene = new ScopeScene(tri, group, tipRatio(), reflectivity);
+        scopeScene = new ScopeScene(tri, group, tipRatio(), { reflectivity, seamStyle, object: scopeObject });
         polyGroup.add(scopeScene.root);
       }
       updateScope();
@@ -708,11 +717,25 @@ export function mountExplorer(root: HTMLElement): void {
   });
   const tumbleBox = $('#toggle-tumble') as unknown as HTMLInputElement;
   tumbleBox.addEventListener('change', () => (tumble = tumbleBox.checked));
+  // mirror material: "<reflectivity>:<seam style>", e.g. "0.85:bright"
   const reflSelect = $('#refl-select') as unknown as HTMLSelectElement;
   reflSelect.addEventListener('change', () => {
-    reflectivity = Number(reflSelect.value);
+    const [r, s] = reflSelect.value.split(':');
+    reflectivity = Number(r);
+    seamStyle = s === 'bright' ? 'bright' : 'dark';
     scopeScene = null;
     rebuildPolyhedron();
+  });
+  const objectSelect = $('#object-select') as unknown as HTMLSelectElement;
+  objectSelect.addEventListener('change', () => {
+    scopeObject = objectSelect.value as ScopeObject;
+    scopeScene = null;
+    rebuildPolyhedron();
+  });
+  const openEndBox = $('#toggle-openend') as unknown as HTMLInputElement;
+  openEndBox.addEventListener('change', () => {
+    openEndLit = openEndBox.checked;
+    updateScope();
   });
 
   // changing the mirror length or tip cut reshapes the cell and the panels
