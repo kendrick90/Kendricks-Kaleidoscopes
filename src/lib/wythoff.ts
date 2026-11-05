@@ -173,7 +173,10 @@ export function generateGroup(tri: SchwarzTriangle): GroupElement[] {
   const identity = new THREE.Matrix3().identity();
   const elements: GroupElement[] = [{ matrix: identity, parity: 1, depth: 0 }];
   const queue: GroupElement[] = [...elements];
-  while (queue.length > 0 && elements.length <= tri.groupOrder + 8) {
+  // run to closure: the finite reflection groups have order ≤ 120 (dihedral
+  // 4n ≤ 96 here); area-based groupOrder is wrong for star triangles, which
+  // cover the sphere several times
+  while (queue.length > 0 && elements.length <= 240) {
     const g = queue.shift()!;
     for (const gen of gens) {
       const m = new THREE.Matrix3().multiplyMatrices(gen, g.matrix);

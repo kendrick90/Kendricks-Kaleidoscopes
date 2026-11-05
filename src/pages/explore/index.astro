@@ -29,6 +29,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         </select>
       </label>
 
+      <p class="hint" style="margin: -0.4rem 0 0.8rem;">
+        <a href={`${base}/explore/uniform/`}>Browse all 56 uniform polyhedra →</a>
+      </p>
+      <div id="star-note" class="star-note" style="display: none;">
+        <strong>A star triangle.</strong> Its angles are fractions of π like 2π/5, so its reflections
+        overlap it several times. That makes it impossible as a physical mirror cell, but it gives the
+        star polyhedra. Every one of them shares its symmetry with a real (2 3 3), (2 3 4) or (2 3 5) scope.
+      </div>
       <label class="field" id="n-wrap" style="display: none;">
         <span>n (dihedral)</span>
         <input id="n-input" type="number" min="3" max="24" value="6" />
@@ -183,6 +191,15 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       padding: 0.25rem 0.7rem;
       border-radius: 999px;
       white-space: nowrap;
+    }
+    .star-note {
+      font-size: 0.82rem;
+      color: var(--text-dim);
+      border-left: 3px solid var(--accent-2);
+      padding: 0.4rem 0.7rem;
+      margin: 0 0 0.9rem;
+      background: var(--bg-raised);
+      border-radius: 0 8px 8px 0;
     }
     .joint-readout {
       font-family: var(--font-mono);

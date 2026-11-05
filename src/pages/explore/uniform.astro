@@ -1,0 +1,171 @@
+---
+import Base from '../../layouts/Base.astro';
+import { uniformCatalog, allSchwarzTriangles, type CatalogEntry } from '../../lib/uniform';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+// computed at build time by the same code the explorer runs
+const catalog = uniformCatalog();
+const triangles = allSchwarzTriangles();
+const KP = new Set(['Small stellated dodecahedron', 'Great dodecahedron', 'Great stellated dodecahedron', 'Great icosahedron']);
+const PLATONIC = new Set(['Tetrahedron', 'Cube', 'Octahedron', 'Dodecahedron', 'Icosahedron']);
+const CELL: Record<string, string> = { tetrahedral: '(2 3 3)', octahedral: '(2 3 4)', icosahedral: '(2 3 5)' };
+
+const sections: { title: string; blurb: string; rows: CatalogEntry[] }[] = [
+  {
+    title: 'Platonic solids',
+    blurb: 'Regular and convex: one kind of face, the same number at every corner.',
+    rows: catalog.filter((c) => c.name && PLATONIC.has(c.name)),
+  },
+  {
+    title: 'Archimedean solids',
+    blurb: 'Convex, with two or three kinds of regular face. (The two snubs need a different construction and are not listed yet.)',
+    rows: catalog.filter((c) => c.convex && !(c.name && PLATONIC.has(c.name))),
+  },
+  {
+    title: 'Kepler–Poinsot polyhedra',
+    blurb: 'The four regular star polyhedra: stellations of the dodecahedron and icosahedron, with star faces or star vertex figures.',
+    rows: catalog.filter((c) => c.name && KP.has(c.name)),
+  },
+  {
+    title: 'Other nonconvex uniform polyhedra',
+    blurb: 'Star faces, faces that cross each other, and "hemi" faces passing through the center. Every vertex is still the same, and every face still regular.',
+    rows: catalog.filter((c) => !c.convex && !(c.name && KP.has(c.name))),
+  },
+];
+const link = (c: CatalogEntry) => `${base}/explore/?tri=${encodeURIComponent(c.tri.key)}&pos=${c.position}`;
+const density1 = triangles.filter((t) => t.density === 1).length;
+---
+
+<Base title="Uniform Polyhedra · Kendrick's Kaleidoscopes" description="All 56 uniform polyhedra the reflective Wythoff construction builds from the 44 Schwarz triangles, including the Kepler–Poinsot star polyhedra.">
+  <div class="container">
+    <article class="prose" style="max-width: none;">
+      <h1>Uniform polyhedra</h1>
+      <p class="lede" style="max-width: 46rem;">
+        Every polyhedron on this page comes out of one recipe: three mirrors, one point, its reflections.
+        Taking every triple of mirror planes of the three polyhedral symmetry groups gives exactly
+        <strong>{triangles.length} Schwarz triangles</strong>, Coxeter's list. {density1} of them are real
+        kaleidoscope cells; the rest have fractional angles like 2π/5 and wrap the sphere several times.
+        The Wythoff construction on them gives the <strong>{catalog.length} uniform polyhedra</strong> below.
+      </p>
+      <p style="max-width: 46rem;">
+        That's 56 of the 75 uniform polyhedra. The other 19 need constructions beyond a single
+        reflective Wythoff point: the 10 <em>snubs</em> (built from rotations only), 8 forms whose
+        symbols read <code>p q (r s) |</code> (the rhombihexahedra and kin), and Skilling's figure,
+        the great dirhombicosidodecahedron. These are planned.
+      </p>
+      <p style="max-width: 46rem;">
+        <strong>Seeing them in a real scope.</strong> A star triangle can't be built from mirrors, but every
+        polyhedron here shares its symmetry with one of the three real cells, listed in the last column.
+        Put the part of the polyhedron that lies inside that cell in the object cell, and the mirrors
+        rebuild all of it. The stars in a polyhedral kaleidoscope are exactly this.
+      </p>
+
+      {
+        sections.map((s) => (
+          <section>
+            <h2>
+              {s.title} <span class="count">{s.rows.length}</span>
+            </h2>
+            <p class="blurb">{s.blurb}</p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Vertex configuration</th>
+                    <th>Wythoff symbol</th>
+                    <th>V · E · F</th>
+                    <th>χ</th>
+                    <th>Seen in</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {s.rows.map((c) => (
+                    <tr>
+                      <td>{c.name ?? <em>(unnamed)</em>}</td>
+                      <td class="mono">{c.config}</td>
+                      <td class="mono">
+                        {c.symbol}
+                        {c.alsoFrom.length > 0 && (
+                          <span class="also" title={`also: ${c.alsoFrom.join(', ')}`}>
+                            {' '}+{c.alsoFrom.length} more
+                          </span>
+                        )}
+                      </td>
+                      <td class="mono">
+                        {c.V} · {c.E} · {c.F}
+                      </td>
+                      <td class="mono">{c.V - c.E + c.F}</td>
+                      <td class="mono">{CELL[c.tri.family]}</td>
+                      <td>
+                        <a href={link(c)}>view →</a>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ))
+      }
+
+      <h2>Reading the notation</h2>
+      <ul style="max-width: 46rem;">
+        <li><strong>Vertex configuration</strong> lists the faces around one vertex in order. <code>5/2</code> is a pentagram. A face written <code>3/2</code> or <code>5/3</code> is <em>retrograde</em>: it is traversed in the opposite rotational sense to its neighbors. <code>(…)/2</code> means the faces wind around the vertex twice.</li>
+        <li><strong>Wythoff symbol</strong> <code>p | q r</code>: the point sits at the p-corner; <code>p q | r</code>: on the side between the p and q corners; <code>p q r |</code>: inside, equidistant from all three mirrors.</li>
+        <li><strong>χ = V − E + F</strong> is 2 for anything shaped like a sphere. The star polyhedra break this freely; the great dodecahedron has χ = −6.</li>
+      </ul>
+    </article>
+  </div>
+
+  <style>
+    .count {
+      font-size: 0.85rem;
+      color: var(--text-dim);
+      font-weight: 400;
+      margin-left: 0.4rem;
+    }
+    .blurb {
+      color: var(--text-dim);
+      max-width: 46rem;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 1.6rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    th,
+    td {
+      text-align: left;
+      padding: 0.42rem 0.7rem;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th {
+      background: var(--bg-raised);
+      color: var(--text-dim);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+    .mono {
+      font-family: var(--font-mono);
+      color: var(--accent-6);
+    }
+    .also {
+      color: var(--text-dim);
+      font-size: 0.76rem;
+    }
+  </style>
+</Base>

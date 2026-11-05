@@ -19,6 +19,16 @@ import {
   type SchwarzTriangle,
   type WythoffPosition,
 } from '../lib/wythoff';
+import {
+  allSchwarzTriangles,
+  buildUniform,
+  generatorPoint,
+  markStr,
+  wythoffSymbol,
+  POSITIONS,
+  type StarTriangle,
+  type UniformPolyhedron,
+} from '../lib/uniform';
 import { geometryToSTL, downloadText } from '../lib/stl';
 import {
   templatesSVG,
@@ -179,6 +189,8 @@ export function mountExplorer(root: HTMLElement): void {
   let viewMode: ViewMode = 'solid';
   let capStyle: TemplateOptions['capStyle'] = 'sphere';
   let group: GroupElement[] = generateGroup(tri);
+  /** set when the current triangle is a star (density > 1) triangle */
+  let starTri: StarTriangle | null = null;
 
   // kaleidoscope-mode state
   let scopeScene: ScopeScene | null = null; // null = needs (re)building
@@ -454,6 +466,11 @@ export function mountExplorer(root: HTMLElement): void {
     polyGroup.clear();
     currentHull = null;
 
+    if (starTri) {
+      renderFaces(buildUniform(starTri, 'I', group, gen));
+      return;
+    }
+
     const pts = orbit(gen, tri);
 
     // degenerate cases (dihedral corner/edge positions): flat or collinear
@@ -532,6 +549,72 @@ export function mountExplorer(root: HTMLElement): void {
     updateNameReadout();
   }
 
+  /**
+   * Draw a polyhedron from explicit faces (star polygons and faces through the
+   * center included) — a convex hull can't. Each face is fanned from its
+   * center, so a pentagram draws as a star; star faces are tinted lighter.
+   */
+  function renderFaces(poly: UniformPolyhedron): void {
+    const vs = poly.vertices;
+    if (toggles.vertices && vs.length > 0) {
+      const inst = new THREE.InstancedMesh(
+        new THREE.SphereGeometry(0.022, 12, 8),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }),
+        vs.length,
+      );
+      const m = new THREE.Matrix4();
+      vs.forEach((p, i) => inst.setMatrixAt(i, m.makeTranslation(p.x, p.y, p.z)));
+      polyGroup.add(inst);
+    }
+    if (toggles.faces && poly.faces.length > 0) {
+      const pos: number[] = [];
+      const col: number[] = [];
+      const white = new THREE.Color('#ffffff');
+      for (const f of poly.faces) {
+        const pts = f.idx.map((i) => vs[i]!);
+        const c = pts.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(pts.length);
+        const color = new THREE.Color(FACE_COLORS[f.n] ?? FACE_COLOR_DEFAULT);
+        if (f.d > 1) color.lerp(white, 0.3);
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[i]!;
+          const b = pts[(i + 1) % pts.length]!;
+          pos.push(c.x, c.y, c.z, a.x, a.y, a.z, b.x, b.y, b.z);
+          for (let k = 0; k < 3; k++) col.push(color.r, color.g, color.b);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      polyGroup.add(
+        new THREE.Mesh(
+          geo,
+          new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.05, flatShading: true, side: THREE.DoubleSide }),
+        ),
+      );
+    }
+    if (toggles.edges && poly.faces.length > 0) {
+      const seen = new Set<string>();
+      const ep: number[] = [];
+      for (const f of poly.faces) {
+        for (let i = 0; i < f.n; i++) {
+          const a = f.idx[i]!;
+          const b = f.idx[(i + 1) % f.n]!;
+          const k = a < b ? `${a},${b}` : `${b},${a}`;
+          if (seen.has(k)) continue;
+          seen.add(k);
+          ep.push(vs[a]!.x, vs[a]!.y, vs[a]!.z, vs[b]!.x, vs[b]!.y, vs[b]!.z);
+        }
+      }
+      const eg = new THREE.BufferGeometry();
+      eg.setAttribute('position', new THREE.Float32BufferAttribute(ep, 3));
+      polyGroup.add(new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ color: 0x0b0e17, transparent: true, opacity: 0.9 })));
+    }
+    $('#info-counts').textContent = poly.valid
+      ? `V ${poly.V} · E ${poly.E} · F ${poly.F} · vertex ${poly.config || '—'}`
+      : `not a polyhedron here: ${poly.reason ?? 'degenerate'}`;
+    updateNameReadout();
+  }
+
   function isDegenerateSet(pts: THREE.Vector3[]): boolean {
     if (pts.length < 4) return true;
     // find a plane from the first 3 well-spread points, test the rest
@@ -574,11 +657,61 @@ export function mountExplorer(root: HTMLElement): void {
   }
 
   /* --- UI wiring ----------------------------------------------------- */
+
+  /**
+   * Bring a point into the current cell. A true kaleidoscope cell folds
+   * (reflections tile the sphere once); a star triangle overlaps its own
+   * images, so there we can only clamp into the triangle itself.
+   */
+  function intoCell(x: THREE.Vector3): THREE.Vector3 {
+    if (!starTri) return foldIntoDomain(x, tri);
+    const y = x.clone().normalize();
+    for (let it = 0; it < 12; it++) {
+      for (const n of tri.mirrors) {
+        const d = y.dot(n);
+        if (d < 0) y.addScaledVector(n, -d).normalize();
+      }
+    }
+    return y;
+  }
+
   function setTriangle(p: number, q: number, r: number): void {
+    starTri = null;
     tri = schwarzTriangle(p, q, r);
     positions = wythoffPositions(tri);
+    afterTriangleChange();
+  }
+
+  function setStarTriangle(t: StarTriangle): void {
+    starTri = t;
+    tri = t;
     group = generateGroup(tri);
-    gen = foldIntoDomain(gen, tri);
+    positions = POSITIONS.map((id) => {
+      const point = generatorPoint(t, id) ?? t.verts[0].clone();
+      const poly = buildUniform(t, id, group);
+      return {
+        id,
+        symbol: wythoffSymbol(t, id),
+        name: poly.valid ? (poly.name ?? `Uniform ${poly.config}`) : 'Degenerate here',
+        point,
+        degenerate: !poly.valid,
+      };
+    });
+    if (viewMode === 'scope') {
+      modeSelect.value = 'solid';
+      modeSelect.dispatchEvent(new Event('change'));
+    }
+    afterTriangleChange();
+  }
+
+  function afterTriangleChange(): void {
+    if (!starTri) group = generateGroup(tri);
+    gen = intoCell(gen);
+    // a star triangle can't be a physical mirror cell
+    const scopeOpt = modeSelect.querySelector<HTMLOptionElement>('option[value="scope"]');
+    if (scopeOpt) scopeOpt.disabled = !!starTri;
+    for (const id of ['#svg-btn', '#dxf-btn']) ($(id) as unknown as HTMLButtonElement).disabled = !!starTri;
+    $('#star-note').style.display = starTri ? '' : 'none';
     scopeScene = null;
     buildPositionButtons();
     rebuildKaleidoscope();
@@ -608,10 +741,30 @@ export function mountExplorer(root: HTMLElement): void {
   const nWrap = $('#n-wrap');
   const nInput = $('#n-input') as unknown as HTMLInputElement;
 
+  // every star Schwarz triangle, as its own option group
+  const starTriangles = allSchwarzTriangles().filter((t) => t.density > 1);
+  {
+    const famOrder = ['tetrahedral', 'octahedral', 'icosahedral'] as const;
+    for (const fam of famOrder) {
+      const og = document.createElement('optgroup');
+      og.label = `Star triangles — ${fam} (math only)`;
+      for (const t of starTriangles.filter((s) => s.family === fam)) {
+        const o = document.createElement('option');
+        o.value = `star:${t.key}`;
+        o.textContent = `(${t.marks.map(markStr).join(' ')}) — density ${t.density}`;
+        og.appendChild(o);
+      }
+      groupSelect.appendChild(og);
+    }
+  }
+
   function applyGroupChoice(): void {
     const val = groupSelect.value;
     nWrap.style.display = val === '2,2,n' ? '' : 'none';
-    if (val === '2,2,n') {
+    if (val.startsWith('star:')) {
+      const t = starTriangles.find((s) => `star:${s.key}` === val);
+      if (t) setStarTriangle(t);
+    } else if (val === '2,2,n') {
       const n = Math.max(3, Math.min(24, Number(nInput.value) || 6));
       setTriangle(2, 2, n);
     } else {
@@ -783,6 +936,10 @@ export function mountExplorer(root: HTMLElement): void {
   function updateJointReadout(): void {
     const opts = templateOptions();
     const el = $('#joint-readout');
+    if (starTri) {
+      el.textContent = "a star triangle can't be cut as mirrors (see the note above)";
+      return;
+    }
     if (opts.thickness === 0) {
       el.textContent = 'zero thickness: plain outlines, bevel = half the dihedral';
       return;
@@ -841,13 +998,13 @@ export function mountExplorer(root: HTMLElement): void {
       return;
     }
     const hit = pointerToSphere(ev);
-    if (hit && foldIntoDomain(hit, tri).distanceTo(gen) < 0.35) {
+    if (hit && intoCell(hit).distanceTo(gen) < 0.35) {
       // only grab when the press lands near the generator's fold-image
       const rect = renderer.domElement.getBoundingClientRect();
       ndc.set(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
       raycaster.setFromCamera(ndc, camera);
       const hits = raycaster.intersectObject(genHalo);
-      if (hits.length > 0 || foldIntoDomain(hit, tri).distanceTo(gen) < 0.12) {
+      if (hits.length > 0 || intoCell(hit).distanceTo(gen) < 0.12) {
         dragging = true;
         controls.enabled = false;
         renderer.domElement.setPointerCapture(ev.pointerId);
@@ -867,7 +1024,7 @@ export function mountExplorer(root: HTMLElement): void {
     if (!dragging) return;
     const hit = pointerToSphere(ev);
     if (!hit) return;
-    gen = foldIntoDomain(hit, tri);
+    gen = intoCell(hit);
     rebuildPolyhedron();
   });
 
@@ -927,4 +1084,25 @@ export function mountExplorer(root: HTMLElement): void {
   rebuildKaleidoscope();
   rebuildPolyhedron();
   updateJointReadout();
+
+  // deep links from the catalog: ?tri=5/2,3,3&pos=A
+  const params = new URLSearchParams(window.location.search);
+  const triParam = params.get('tri');
+  if (triParam) {
+    const t = allSchwarzTriangles().find((s) => s.key === triParam);
+    if (t) {
+      if (t.density > 1) {
+        groupSelect.value = `star:${t.key}`;
+        setStarTriangle(t);
+      } else {
+        groupSelect.value = t.key;
+        setTriangle(t.p, t.q, t.r);
+      }
+      const pos = positions.find((p) => p.id === params.get('pos'));
+      if (pos) {
+        gen = pos.point.clone();
+        rebuildPolyhedron();
+      }
+    }
+  }
 }
