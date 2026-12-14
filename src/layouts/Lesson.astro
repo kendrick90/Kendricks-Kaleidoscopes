@@ -1,5 +1,6 @@
 ---
 import Base from './Base.astro';
+import { LESSONS, lessonIndex } from '../lib/lessons';
 
 interface Props {
   frontmatter: {
@@ -9,12 +10,44 @@ interface Props {
 }
 
 const { frontmatter } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const i = lessonIndex(Astro.url.pathname);
+const prev = i > 0 ? LESSONS[i - 1] : null;
+const next = i >= 0 && i < LESSONS.length - 1 ? LESSONS[i + 1] : null;
 ---
 
 <Base title={`${frontmatter.title} · Kendrick's Kaleidoscopes`} description={frontmatter.description}>
   <div class="container">
     <article class="prose">
+      {i >= 0 && (
+        <p class="lesson-kicker">
+          <a href={`${base}/learn/`}>Learn</a> · Lesson {i + 1} of {LESSONS.length}
+        </p>
+      )}
       <slot />
+      {i >= 0 && (
+        <nav class="lesson-nav" aria-label="Lesson navigation">
+          {prev ? (
+            <a class="lesson-nav-link" href={`${base}/learn/${prev.slug}/`}>
+              <span>← Lesson {i}</span>
+              {prev.title}
+            </a>
+          ) : (
+            <span />
+          )}
+          {next ? (
+            <a class="lesson-nav-link next" href={`${base}/learn/${next.slug}/`}>
+              <span>Lesson {i + 2} →</span>
+              {next.title}
+            </a>
+          ) : (
+            <a class="lesson-nav-link next" href={`${base}/explore/`}>
+              <span>Next →</span>
+              The Wythoff Explorer
+            </a>
+          )}
+        </nav>
+      )}
     </article>
   </div>
 </Base>

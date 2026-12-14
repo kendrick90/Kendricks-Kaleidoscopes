@@ -385,3 +385,98 @@ code {
 .btn.primary:hover {
   filter: brightness(1.1);
 }
+
+/* ---------- lesson path ---------- */
+
+.lesson-kicker {
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 0.2rem;
+}
+.lesson-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 3rem 0 1rem;
+}
+.lesson-nav-link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  color: var(--text);
+  font-weight: 600;
+}
+.lesson-nav-link span {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-dim);
+}
+.lesson-nav-link.next {
+  text-align: right;
+}
+.lesson-nav-link:hover {
+  border-color: var(--accent-3);
+  text-decoration: none;
+}
+@media (max-width: 560px) {
+  .lesson-nav {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* readout states shared by the newer widgets */
+[data-state='good'] > .state-text,
+.cc-verdict[data-state='good'],
+.fc-readout[data-state='good'] {
+  color: var(--accent-4);
+}
+.cc-verdict[data-state='warn'],
+.fc-readout[data-state='warn'] {
+  color: var(--accent-2);
+}
+.cc-verdict[data-state='bad'] {
+  color: var(--accent-1);
+}
+
+/* corner chooser */
+.cc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+  padding: 1rem 0.9rem 0.4rem;
+}
+.cc-corner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+  color: var(--text-dim);
+}
+.cc-bar {
+  margin: 0.6rem 0.9rem 0.2rem;
+}
+.cc-bar svg {
+  width: 100%;
+  height: 46px;
+  display: block;
+}
+.cc-facts {
+  margin: 0.3rem 0.9rem 0.9rem;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+.cc-verdict {
+  font-weight: 700;
+  font-size: 0.98rem;
+}
+@media (max-width: 560px) {
+  .cc-grid {
+    grid-template-columns: 1fr;
+  }
+}

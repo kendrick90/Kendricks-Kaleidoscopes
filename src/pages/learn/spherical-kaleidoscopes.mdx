@@ -1,0 +1,144 @@
+---
+layout: ../../layouts/Lesson.astro
+title: Spherical Kaleidoscopes
+description: Tapered mirrors, the three polyhedral cells, why one corner is always 90°, and how to read the corners as 2-, 3-, 4- and 5-fold axes.
+---
+
+# Spherical kaleidoscopes
+
+<p class="lede">
+Taper the mirrors so they meet at a point, and the endless plane of a toy kaleidoscope curls up into
+a closed ball of images floating in front of you. With the right corners, that ball is a polyhedron:
+a dodecahedron, a cube, a soccer ball. This lesson explains which corners work, why there are so few,
+and why one of them is always a right angle.
+</p>
+
+## Tapering curls the plane into a sphere
+
+Wayne Schmidt measured the effect directly. With the same 12-inch mirrors and 2-inch object window,
+a steeper taper makes a smaller apparent ball:
+
+| Taper (total) | Apparent sphere |
+|---:|---:|
+| 40° | about 4 in |
+| 30° | about 6 in |
+| 20° | about 8 in |
+| 15° | about 10 in |
+
+His preferred working taper is about $26°$. The mathematics doesn't care about the taper, only about
+the angles where the mirrors meet; the taper sets how big the ball looks.
+
+Why a sphere? Three mirror planes through one point cut the space around that point like slices
+through an orange. Draw a sphere centered on the point, and the mirrors cut it along three great
+circles, enclosing a **spherical triangle**. Its corners are where pairs of mirrors meet, and its
+corner angles are the angles between the mirrors. Everything the mirrors do happens on that sphere.
+
+## Spherical triangles are fatter than flat ones
+
+On a sphere, a triangle's angles add to *more* than $180°$. The surplus is called the **spherical
+excess**,
+
+$$
+E = \alpha + \beta + \gamma - \pi ,
+$$
+
+and on a unit sphere the excess *is* the triangle's area (Girard's theorem). This is exactly the
+"more than $180°$" you found in the last lesson: the extra angle is what lets copies of the triangle
+close up around a ball. With corners $\pi/p$, $\pi/q$, $\pi/r$, the condition is
+
+$$
+\frac{1}{p} + \frac{1}{q} + \frac{1}{r} > 1 .
+$$
+
+## The complete list
+
+Try to satisfy that with whole numbers of at least 2 and you find only these:
+
+| Cell | Corners | Symmetry | Copies | Related solids |
+|------|---------|----------|------:|----------------|
+| $(2\ 2\ n)$ | $90°, 90°, 180°/n$ | prism (dihedral) | $4n$ | prisms, antiprisms |
+| $(2\ 3\ 3)$ | $90°, 60°, 60°$ | tetrahedral | $24$ | tetrahedron |
+| $(2\ 3\ 4)$ | $90°, 60°, 45°$ | octahedral | $48$ | cube, octahedron |
+| $(2\ 3\ 5)$ | $90°, 60°, 36°$ | icosahedral | $120$ | dodecahedron, icosahedron |
+
+The **copies** column counts how many images of the cell tile the whole sphere. It follows from
+Girard's theorem: the sphere has area $4\pi$, so
+
+$$
+N = \frac{4\pi}{E} = \frac{4}{\frac1p + \frac1q + \frac1r - 1}.
+$$
+
+For $(2\ 3\ 5)$: $\tfrac12 + \tfrac13 + \tfrac15 - 1 = \tfrac1{30}$, so $N = 120$. John Edmark's
+*Geometron*, built for the Exploratorium, makes those 120 copies visible at once: its reflections
+close into a polyhedron of 120 triangles.
+
+These triangles are called **Schwarz triangles** after Hermann Schwarz, who classified the triangles
+that tile the sphere in 1873. The ones with every corner $180°/n$, the only ones you can build from
+mirrors, are also called **Möbius triangles**. (Schwarz's full list also has triangles that wrap
+around the sphere more than once; they are the subject of [lesson 7](../what-mirrors-cannot-do/).)
+
+## Why one corner is always 90°
+
+Every row in that table has a $90°$ corner. That's not a coincidence, and it's not a convention. It
+takes one line to prove:
+
+> If every corner were $60°$ or less, the three would add up to at most $180°$, and the triangle
+> would be flat (or worse), never spherical. So at least one corner must be bigger than $60°$. The
+> only angle of the form $180°/n$ that is bigger than $60°$ is $90°$.
+
+The same argument rules out spherical cells with **four or more mirrors**. A spherical quadrilateral
+needs its angles to add to more than $360°$, but four corners of at most $90°$ add to $360°$ at most.
+So every clean spherical kaleidoscope has exactly three mirrors, with a right angle at one corner.
+If every scope you've built has a right angle in it, you weren't choosing a subset; you were
+building the whole list.
+
+## Reading the corners
+
+Each corner is a two-mirror kaleidoscope, and a corner of $180°/n$ makes an $n$-fold rotation
+(lesson 2). So the three corners of a cell sit exactly on the solid's rotation axes:
+
+| Cell | $90°$ corner | $60°$ corner | third corner |
+|---|---|---|---|
+| $(2\ 3\ 3)$ tetrahedral | 2-fold: midpoint of a tetrahedron edge | 3-fold: a vertex | 3-fold: a face center |
+| $(2\ 3\ 4)$ octahedral | 2-fold: midpoint of a cube edge | 3-fold: a cube vertex | $45°$, 4-fold: a cube face center |
+| $(2\ 3\ 5)$ icosahedral | 2-fold: midpoint of an edge | 3-fold: a dodecahedron vertex (icosahedron face center) | $36°$, 5-fold: a dodecahedron face center (icosahedron vertex) |
+
+So in an icosahedral scope, the $90°$ corner gives the 2-way symmetry across every edge, the $60°$
+corner gives 3-way symmetry, and the $36°$ corner gives 5-way symmetry. Those three together are
+icosahedral symmetry. And since the right-angle corner always sits on an edge midpoint, **its mirror
+always cuts faces in half**. Whether you can avoid that is the subject of the
+[next lesson](../cutting-the-face/).
+
+## The makers' recipes agree
+
+Wayne Schmidt's method for his polyhedral scopes is this lesson in shop language:
+
+1. Choose the face you want to see, and set the first mirror angle from the number of segments in
+   its rosette. A dodecahedron face shows 10 segments, so $36°$; a cube face shows 8, so $45°$.
+2. The corner that halves an edge must be $90°$.
+3. The third mirror meets the bottom mirror at $90°$.
+
+Don Doak's polyhedral-scope patent ([US 6,089,722](https://patents.google.com/patent/US6089722))
+specifies the angles between the converging mirror seams as $21.0°$, $32.0°$ and $37.75°$. Compare the
+side arcs of the $(2\ 3\ 5)$ cell: $20.91°$, $31.72°$ and $37.38°$. His scope is the icosahedral Möbius
+triangle, built with a little tolerance.
+
+Olafur Eliasson's *Your plural view* (2011) shows the other direction: four tapered mirror shafts with
+square, hexagonal, rhombic and triangular cross-sections, each curling its own pattern into a
+different faceted ball.
+
+<div class="callout try">
+<div class="callout-title">Try it live</div>
+Open the <a href="../../explore/">Wythoff Explorer</a> and turn on <em>Sphere tiling</em>. The
+checkerboard is the sphere carved into $N$ copies of one cell, alternating between direct and
+mirror-image copies. Switch between $(2\ 3\ 3)$, $(2\ 3\ 4)$ and $(2\ 3\ 5)$ and watch the cell shrink
+as $N$ grows.
+</div>
+
+---
+
+**Further reading.** H.S.M. Coxeter, *Regular Polytopes*; Wenninger, *Spherical Models*;
+Paulo Freire, [The Wythoff construction](https://www3.mpifr-bonn.mpg.de/staff/pfreire/polyhedra/wythoff.htm);
+Wayne Schmidt, [Kaleidoscope Mirror Designs](https://www.waynesthisandthat.com/kaleidoscopes2.html);
+Don Doak, [US 6,089,722](https://patents.google.com/patent/US6089722);
+John Edmark, [Geometron](https://annex.exploratorium.edu/geometryplayground/edmark.html).

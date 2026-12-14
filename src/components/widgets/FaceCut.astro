@@ -1,0 +1,38 @@
+---
+interface Props {
+  solid?: string;
+}
+const { solid = 'cube' } = Astro.props;
+const solids = ['tetrahedron', 'cube', 'octahedron', 'icosahedron', 'dodecahedron'];
+---
+
+<div class="widget" data-widget="face-cut">
+  <div class="widget-toolbar">
+    <select class="fc-solid widget-select" aria-label="solid">
+      {solids.map((s) => <option value={s} selected={s === solid}>{s[0].toUpperCase() + s.slice(1)}</option>)}
+    </select>
+    <select class="fc-set widget-select" aria-label="mirror set"></select>
+  </div>
+  <div class="widget-toolbar">
+    <span class="widget-chips">
+      <button class="chip fc-preset" data-solid="cube" data-set="full">Cube in (2 3 4)</button>
+      <button class="chip fc-preset" data-solid="cube" data-set="233">Cube in (2 3 3)</button>
+      <button class="chip fc-preset" data-solid="octahedron" data-set="222">Octahedron in a room corner</button>
+      <button class="chip fc-preset" data-solid="icosahedron" data-set="face">Icosahedron face cone</button>
+      <button class="chip fc-preset" data-solid="dodecahedron" data-set="full">Dodecahedron in (2 3 5)</button>
+    </span>
+  </div>
+  <canvas style="height: 420px;"></canvas>
+  <div class="widget-caption">
+    <span class="fc-readout"></span>
+    <span class="fc-note"></span>
+    <span class="widget-hint">Pink is one cell: the part of the solid a physical mirror scope contains. Blue lines are mirror seams. Drag to turn the solid.</span>
+  </div>
+</div>
+
+<script>
+  import { mountFaceCut } from './face-cut';
+  document
+    .querySelectorAll<HTMLElement>('[data-widget="face-cut"]')
+    .forEach((el) => mountFaceCut(el));
+</script>

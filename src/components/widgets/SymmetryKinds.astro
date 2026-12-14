@@ -1,0 +1,103 @@
+---
+/**
+ * SymmetryKinds — four static panels showing the four ways a flat pattern can
+ * repeat a motif: reflect, rotate, translate, glide. The first two are the
+ * ones a mirror kaleidoscope makes directly; the last two it can only make as
+ * by-products of two mirrors (parallel mirrors give translation), and glides
+ * on their own it can never make.
+ */
+const flag = 'M-1.5,3 L-1.5,-16 L12,-11 L1.5,-6.5 L1.5,3 Z'; // an asymmetric "flag" motif
+---
+
+<figure class="sym-kinds">
+  <div class="sym-panel">
+    <svg viewBox="-50 -40 100 70" aria-label="reflection">
+      <line x1="0" y1="-36" x2="0" y2="26" class="sym-mirror" />
+      <g transform="translate(-14,10)"><path d={flag} class="sym-a" /></g>
+      <g transform="translate(14,10) scale(-1,1)"><path d={flag} class="sym-b" /></g>
+    </svg>
+    <figcaption><strong>Reflection</strong><span>One mirror. A kaleidoscope's basic move.</span></figcaption>
+  </div>
+  <div class="sym-panel">
+    <svg viewBox="-50 -40 100 70" aria-label="rotation">
+      {[0, 1, 2, 3, 4].map((k) => (
+        <g transform={`translate(0,-2) rotate(${k * 72}) translate(0,-13)`}><path d={flag} class={k === 0 ? 'sym-a' : 'sym-b'} /></g>
+      ))}
+      <circle cx="0" cy="-2" r="1.6" class="sym-dot" />
+    </svg>
+    <figcaption><strong>Rotation</strong><span>Two mirrors at an angle make it: two reflections add up to one turn.</span></figcaption>
+  </div>
+  <div class="sym-panel">
+    <svg viewBox="-50 -40 100 70" aria-label="translation">
+      {[-30, -10, 10, 30].map((x, k) => (
+        <g transform={`translate(${x},10)`}><path d={flag} class={k === 0 ? 'sym-a' : 'sym-b'} /></g>
+      ))}
+    </svg>
+    <figcaption><strong>Translation</strong><span>Two parallel mirrors make it: reflect, reflect again, shift.</span></figcaption>
+  </div>
+  <div class="sym-panel">
+    <svg viewBox="-50 -40 100 70" aria-label="glide reflection">
+      <line x1="-46" y1="4" x2="46" y2="4" class="sym-glide" />
+      {[-30, -10, 10, 30].map((x, k) => (
+        <g transform={`translate(${x},${k % 2 ? 8 : 0}) ${k % 2 ? 'scale(1,-1)' : ''}`}><path d={flag} class={k === 0 ? 'sym-a' : 'sym-b'} /></g>
+      ))}
+    </svg>
+    <figcaption><strong>Glide</strong><span>Reflect and slide in one move, like footprints. No mirror can do this alone.</span></figcaption>
+  </div>
+</figure>
+
+<style>
+  .sym-kinds {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.8rem;
+    margin: 1.6rem 0;
+  }
+  .sym-panel {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-panel);
+    padding: 0.6rem 0.6rem 0.7rem;
+  }
+  .sym-panel svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  figcaption {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    margin-top: 0.3rem;
+  }
+  figcaption strong {
+    color: var(--text);
+    font-size: 0.88rem;
+  }
+  .sym-a {
+    fill: #f472b6;
+  }
+  .sym-b {
+    fill: #60a5fa;
+    opacity: 0.8;
+  }
+  .sym-mirror {
+    stroke: #8ecdf7;
+    stroke-width: 1.4;
+  }
+  .sym-glide {
+    stroke: #fbbf24;
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+  }
+  .sym-dot {
+    fill: #fbbf24;
+  }
+  @media (max-width: 640px) {
+    .sym-kinds {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

@@ -1,131 +1,115 @@
 ---
 layout: ../../layouts/Lesson.astro
 title: What Is a Kaleidoscope?
-description: Mirrors, a tube, and a handful of glass — plus two centuries of history, from Brewster's 1816 invention to Don Doak's geodesic kaleidosphere.
+description: Brewster's 1816 invention, the makers and artists who followed, and where mirror patterns sit among all the symmetry patterns there are.
 ---
 
-import MirrorAngle from '../../components/widgets/MirrorAngle.astro';
-import RayBounce from '../../components/widgets/RayBounce.astro';
-import TriangleTile from '../../components/widgets/TriangleTile.astro';
+import SymmetryKinds from '../../components/widgets/SymmetryKinds.astro';
 
 # What is a kaleidoscope?
 
 <p class="lede">
-At heart, a kaleidoscope is embarrassingly simple: two or more mirrors facing each other at an angle,
-a bit of colored something at one end, and your eye at the other. Everything astonishing about it —
-the mandalas, the endless tilings, the floating geometric spheres — comes from a single question:
-<em>at what angle do the mirrors meet?</em> This page tells the story and builds your intuition;
-the rest of the site builds the theory.
+At heart, a kaleidoscope is very simple: two or more mirrors facing each other at an angle, something
+colorful at one end, and your eye at the other. Everything surprising about it (the mandalas, the
+endless tilings, the floating geometric spheres) comes from one question: <em>at what angle do the
+mirrors meet?</em> This path answers that question one mirror at a time, starting with two.
 </p>
 
 ## A little history
 
 The kaleidoscope was invented in **1816 by Sir David Brewster**, a Scottish physicist, while he was
-experimenting with light polarization — serious optics research that accidentally produced the most
-popular toy of the nineteenth century. He named it from the Greek: *kalos* (beautiful) + *eidos*
-(form) + *skopein* (to look at): "the beautiful-form watcher."
+experimenting with the polarization of light. He named it from the Greek *kalos* (beautiful) +
+*eidos* (form) + *skopein* (to look at): "the beautiful-form watcher."
 
-Brewster patented it in **1817**, but the patent was flawed and copycats flooded the market before he
-could profit. The craze was extraordinary — by contemporary accounts, hundreds of thousands of
-kaleidoscopes sold in London and Paris within months, while Brewster earned almost nothing. He got
-the last word in the literature, though: his *Treatise on the Kaleidoscope* (1819) works out the
-mirror-angle mathematics we still use, and this site is in many ways an interactive edition of it.
+Brewster patented it in **1817**, but the patent was flawed and copies flooded the market before he
+could profit. By contemporary accounts, hundreds of thousands sold in London and Paris within months,
+while Brewster earned almost nothing. He did get the last word in print: his *Treatise on the
+Kaleidoscope* (1819) works out the mirror-angle rules we still use.
 
-In the 1870s, the American **Charles G. Bush** turned the kaleidoscope into Victorian parlor
-furniture — brass tube on a wooden stand, and his patented innovation: **liquid-filled ampules**
-among the glass pieces, so the image kept moving after you stopped turning. In the modern era the
-instrument was reborn as an art form, and makers pushed the geometry itself: in **1992 glass artist
-Don Doak patented the "kaleidosphere"** ([US 5,241,418](https://patents.google.com/patent/US5241418A/en)),
-a geodesic bundle of ~180 tapered three-mirror tubes that makes an object appear as a complete
-floating sphere. That patent has expired, which is lucky for us — reproducing its geometry is
-exactly the kind of thing the [Build section](../../build/) is for.
+Mathematicians picked the idea up quickly. **August Möbius** is reported to have used three plane
+mirrors as a kaleidoscope in 1849 to study the symmetry of crystals, and **H.S.M. Coxeter** later
+classified every possible mirror system in any number of dimensions. His collected papers were
+published under the title *Kaleidoscopes* (1995).
+
+Then the makers took over:
+
+- **Charles G. Bush** (1870s) turned the kaleidoscope into Victorian parlor furniture: a brass tube on
+  a stand, with liquid-filled glass ampules so the image kept drifting after you stopped turning.
+- **Don Doak**, a glass artist, patented the *kaleidosphere* in the early 1990s
+  ([US 5,241,418](https://patents.google.com/patent/US5241418A/en)): a geodesic bundle of tapered
+  three-mirror tubes that makes an object look like a floating sphere. His later patent
+  ([US 6,089,722](https://patents.google.com/patent/US6089722), 2000) covers tapered scopes that show
+  a dodecahedron, an icosahedron or a star. Both have expired.
+- **Wayne Schmidt** documented years of experiments on
+  [his kaleidoscope pages](https://www.waynesthisandthat.com/kaleidoscopes2.html): mirror angles,
+  tapers, masks, object cells, and a working recipe for polyhedral scopes. Much of this path follows
+  the order he works in.
+- **John Edmark** built the *Geometron* for the Exploratorium's Geometry Playground exhibition: a
+  walk-up mirror cell whose reflections close into a 120-triangle polyhedron
+  ([Exploratorium](https://annex.exploratorium.edu/geometryplayground/edmark.html),
+  [Edmark's notes](https://www.johnedmark.com/miscellanea/)).
+- **Olafur Eliasson** has made kaleidoscopes at room scale. *Your plural view* (2011) aims four
+  tapered mirror shafts at one point, each showing a different faceted sphere. *Your star house*
+  (2011) leans three huge mirrors on scaffolding so the reflections form a deliberately jagged star
+  ([studio site](https://olafureliasson.net/artwork/your-star-house-2011/)).
 
 ## Inside the tube
 
 Every kaleidoscope has three parts:
 
 1. an **eyehole** at one end,
-2. a **mirror system** running the length of the tube — this is the actual instrument,
-3. an **object cell** at the far end: tumbling glass shards, beads, oil, or the world itself.
+2. a **mirror system** running the length of the tube, which is the actual instrument,
+3. an **object** at the far end: tumbling glass, beads, oil, cloth, or the world itself.
 
-Each "extra" copy of the object you see is light that took a different number of bounces between the
-mirrors before reaching your eye. Your brain doesn't know about the bounces — it assumes light
-travels straight, so it places each image out where the light *appears* to have come from. Try it:
+The mirror system is the only part with mathematics in it, and it is what the rest of this path is
+about.
 
-<RayBounce />
+## Kaleidoscopes and symmetry
 
-Two things to notice. First, the images are arranged in a perfect circle around the mirrors' meeting
-line — reflections of reflections land at exact angular positions. Second, each bounce loses a little
-light (ordinary mirrors reflect ~85%, good first-surface mirrors ~95%+), so deeper images are dimmer.
-That's why cheap kaleidoscopes go murky and gray toward the edges of the pattern while premium ones
-stay crisp: it's not the glass shards, it's the mirrors.
+A kaleidoscope is a machine for making symmetric patterns, but it can only make some of them. A flat
+pattern can repeat a motif in four basic ways:
 
-## The angle rule
+<SymmetryKinds />
 
-Now the central fact of the whole subject. With two mirrors at angle $\theta$, the circle of images
-contains $360°/\theta$ sectors. For the pattern to close up seamlessly, that must be a whole — and
-even — number. Drag the slider away from the nice angles and watch the seam tear:
+A mirror makes reflections directly. Two mirrors make the others as by-products: two reflections in
+a row add up to a turn when the mirrors meet at an angle, and to a shift when they are parallel. A
+glide (reflect and slide in one move, like a trail of footprints) is the one thing no arrangement of
+mirrors produces.
 
-<MirrorAngle />
+So **kaleidoscope patterns are a subset of symmetric patterns**: exactly the ones whose symmetry is
+built from reflections alone. That subset is small and completely known:
 
-Three regimes, exactly as Brewster catalogued them:
+| Where the pattern lives | All symmetry types | Made by mirrors alone |
+|---|---:|---|
+| A flat repeating pattern (wallpaper) | 17 | 4: the 60-60-60, 90-45-45 and 90-60-30 triangle scopes, and a rectangle of four mirrors |
+| A strip (frieze) | 7 | 2: two parallel mirrors, with or without a mirror across them |
+| Around a point in 3D (a sphere) | 7 families around an axis, plus 7 polyhedral types | a single mirror, mirror pairs, prisms, and exactly three polyhedral cells: tetrahedral, octahedral, icosahedral |
 
-- $\theta = 60°$ gives $6$ images; $45°$ gives $8$; $36°$ gives $10$; $30°$ gives $12$ — clean,
-  even, seamless mandalas. The rule: $\theta = 180°/n$ yields $2n$ perfectly matched wedges.
-- **Odd counts** (like $72° \to 5$) only work when the object itself is mirror-symmetric — otherwise
-  direct and mirrored copies collide at the seam.
-- **Anything else** tears: the last pair of images overlaps mid-shard. A kaleidoscope with a
-  53° mirror angle isn't a worse kaleidoscope, it's a broken one.
+The other 13 wallpaper types need glides, or turns with no mirrors through them, and a kaleidoscope
+can't make those. That limitation is also what makes kaleidoscopes so learnable: there are only a
+handful of mirror systems, and each has a precise reason for existing.
 
-This is the two-dimensional shadow of a deep fact: mirror angles must be $\pi/n$ for the mirrors to
-bound a single, clean cell of the pattern, one whose images fit edge to edge with no overlap. (Any
-rational angle gives a finite set of images. $2\pi/5$ gives five, but they overlap, and the pattern
-doesn't close up seamlessly.) On the sphere that rule becomes the
-[Schwarz triangle story](../schwarz-triangles/).
+## The path ahead
 
-## Three mirrors: no way out
+The lessons add one idea at a time:
 
-A two-mirror scope leaves the rest of your view untouched — the mandala floats on reality. Close the
-system with a **third mirror** and there is no direction light can escape without bouncing: the image
-fills everything, an infinite plane of repetitions. This is the classic toy kaleidoscope, and its
-cross-section triangle can only have three shapes — the angles at *every* corner must obey the rule
-above *and* sum to 180°:
-
-<TriangleTile />
-
-Only $(60°, 60°, 60°)$, $(90°, 45°, 45°)$ and $(90°, 60°, 30°)$ work — in this site's notation,
-the triangles $(3\ 3\ 3)$, $(2\ 4\ 4)$ and $(2\ 3\ 6)$, the ones with
-$\tfrac1p + \tfrac1q + \tfrac1r = 1$. Equality means *flat*. Strict inequality bends the geometry
-onto a sphere, and that is where kaleidoscopes get genuinely three-dimensional.
-
-## The trick that makes spheres: taper the mirrors
-
-Here is the observation that separates hobbyist kaleidoscope-making from magic, documented lovingly
-on Wayne Schmidt's pages: keep three mirrors, but **taper the tube** — make it narrower at the object
-end. The mirror planes then meet at a *point* (the apex of a cone) instead of running parallel, and
-the flat plane of images curls up into a closed, floating **sphere of images**. Steeper taper, smaller
-sphere: Wayne measured roughly a 4-inch apparent sphere at a 40° taper, 8 inches at 20°, 10 inches
-at 15°.
-
-Why does tapering make a sphere? Because three mirror planes through a common point cut the sphere
-around that point into a **spherical triangle** — and a spherical triangle's angles must still obey
-the $\pi/n$ rule while summing to *more* than 180°. Those are the Schwarz triangles, there are
-exactly four families of them, and each one is a kaleidoscope that shows a complete polyhedron:
-tetrahedra, cubes, dodecahedra, soccer balls. Doak's kaleidosphere is 180 of these cells fused into a
-geodesic ball.
-
-That's the doorway to the rest of this site:
-
-- [Schwarz triangles](../schwarz-triangles/) — the math of which mirror corners are possible
-- [The Wythoff construction](../wythoff-construction/) — how one point of light becomes a polyhedron
-- [The Wythoff Explorer](../../explore/) — drag the point yourself, in 3D
-- [Build](../../build/) — cut real mirrors at the right angles
+1. **[Two mirrors](../two-mirrors/).** The simplest kaleidoscope, and the angle rule that governs
+   everything else.
+2. **[The third mirror](../the-third-mirror/).** How placing one more mirror gives an endless plane,
+   a prism, or a sphere.
+3. **[Spherical kaleidoscopes](../spherical-kaleidoscopes/).** Tapered mirrors and the three cells
+   that make polyhedra.
+4. **[How much of a face?](../cutting-the-face/)** Choosing which mirrors to keep when you build one.
+5. **[The Wythoff construction](../wythoff-construction/).** How one point of light becomes a
+   polyhedron.
+6. **[What mirrors cannot do](../what-mirrors-cannot-do/).** Snubs, stars and glides.
 
 ---
 
 **Sources & further reading.** David Brewster, *A Treatise on the Kaleidoscope* (1819);
-[kaleidoscope history overviews](https://www.madehow.com/Volume-6/Kaleidoscope.html); George Glazer
-Gallery's notes on [Charles Bush parlor scopes](https://www.georgeglazer.com/wpmain/product/scientific-instrument-optical-kaleidoscope-charles-bush-antique-rhode-island-c-1870s/);
-Don Doak's [Kaleidosphere patent US 5,241,418](https://patents.google.com/patent/US5241418A/en);
-Wayne Schmidt's [kaleidoscope mirror design pages](https://www.waynesthisandthat.com/kaleidoscopes2.html),
-whose ray-tracing walkthrough inspired the widgets on this page.
+F.A. Sherk et al. (eds.), *Kaleidoscopes: Selected Writings of H.S.M. Coxeter* (Wiley, 1995);
+Roe Goodman, "Alice through Looking Glass after Looking Glass: The Mathematics of Mirrors and
+Kaleidoscopes," *American Mathematical Monthly* 111 (2004)
+([PDF](https://sites.math.rutgers.edu/~goodman/pub/monthly.pdf)); George Glazer Gallery's notes on
+[Charles Bush parlor scopes](https://www.georgeglazer.com/wpmain/product/scientific-instrument-optical-kaleidoscope-charles-bush-antique-rhode-island-c-1870s/);
+Wayne Schmidt, [Kaleidoscope Mirror Designs](https://www.waynesthisandthat.com/kaleidoscopes2.html).

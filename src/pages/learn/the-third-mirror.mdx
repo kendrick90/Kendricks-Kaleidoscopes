@@ -1,0 +1,102 @@
+---
+layout: ../../layouts/Lesson.astro
+title: The Third Mirror
+description: Where you put the third mirror decides everything — parallel gives an endless plane, square to both gives a prism, tilted gives a sphere.
+---
+
+import TriangleTile from '../../components/widgets/TriangleTile.astro';
+import CornerChooser from '../../components/widgets/CornerChooser.astro';
+
+# The third mirror
+
+<p class="lede">
+Start with the two-mirror scope from the last lesson and add one more mirror. That one decision,
+where the third mirror goes and how it's tilted, changes the whole picture: the image can become an
+endless flat plane, a closed prism, or a sphere. Tilt the third mirror slowly and the pattern stays
+broken almost everywhere, snapping into a clean, closed picture only at a few special angles.
+</p>
+
+## The rule now applies at three corners
+
+Three mirrors meet each other in pairs, so there are three corners, and each corner is a two-mirror
+kaleidoscope of its own. Everything from the last lesson applies at every corner at once:
+
+$$
+\text{each corner angle} = \frac{180°}{n} \quad \text{for a whole number } n .
+$$
+
+Nothing else is needed. The only remaining question is what the three corners **add up to**, and
+there are exactly three answers.
+
+## Placement 1: parallel to the hinge (an endless plane)
+
+Close the open side of the V with a third mirror running the full length of the tube, parallel to
+the hinge. Now the cross-section is a flat triangle, and a flat triangle's angles add to exactly
+$180°$. Combine that with the rule at each corner and only three triangles survive:
+
+<TriangleTile />
+
+$(60°, 60°, 60°)$, $(90°, 45°, 45°)$ and $(90°, 60°, 30°)$. In this site's notation those are
+$(3\ 3\ 3)$, $(2\ 4\ 4)$ and $(2\ 3\ 6)$, the three solutions of
+
+$$
+\frac1p + \frac1q + \frac1r = 1 .
+$$
+
+There is no direction left for light to escape, so the image fills your whole view: an endless plane
+of copies. A fourth mirror gives one more flat option: **four mirrors in a rectangle**, all corners
+$90°$, which Wayne Schmidt describes as an infinite plane of square segments. These four are all the
+flat kaleidoscopes there are.
+
+Wayne's experiments add some useful shop knowledge here. The ratio of mirror length to width sets
+the scale: longer, narrower mirrors pack the copies closer together. He also shows triangles such as
+$80°$-$60°$-$40°$ that break the rule on purpose to get star-like patterns, accepting the seams that
+come with them.
+
+## Placement 2: square to both mirrors (a prism)
+
+Now stand the V-scope upright on a mirror floor, so the third mirror is perpendicular to the hinge
+and meets both of the other mirrors at $90°$. The corners are $90°$, $90°$ and $180°/n$, which add to
+*more* than $180°$. The mandala gets reflected in the floor, and you see two copies of it stacked
+mirror to mirror: $4n$ images in all, with the symmetry of an $n$-sided prism. Wayne tried this as
+"a third mirror stood under the scope."
+
+That "more than $180°$" is the important part. It means the picture closes up: it is finite, like a
+ball, rather than an endless plane.
+
+## Placement 3: tilted (a sphere)
+
+Finally, tilt the third mirror so all three mirrors meet at a single point, like the tip of a cone.
+In practice you taper the tube: narrower at the object end. Now the corners where the third mirror
+meets the other two are free to take other values from the $180°/n$ list, as long as they agree with
+each other. Try every combination:
+
+<CornerChooser />
+
+What you should find:
+
+- **Sum exactly $180°$:** a flat plane, placement 1.
+- **Sum more than $180°$:** a closed sphere of images. Besides the prisms $(2\ 2\ n)$, only three
+  combinations work: $(2\ 3\ 3)$, $(2\ 3\ 4)$ and $(2\ 3\ 5)$. These are the tetrahedral, octahedral
+  and icosahedral kaleidoscopes, and they make polyhedra.
+- **Sum less than $180°$:** impossible with flat mirrors. Straight mirrors give $180°$; tapering adds
+  angle, it never takes any away.
+
+Notice something about every spherical answer: **one corner is always $90°$**. Try to avoid it with
+the "No right angle" preset. If every corner is $60°$ or less, the three can add up to $180°$ at most,
+so the picture can never close into a sphere. The only allowed angle bigger than $60°$ is $90°$. That
+right angle is not a builder's habit; it is required. The next lesson takes it apart.
+
+<div class="callout">
+<div class="callout-title">Breaking the rule on purpose</div>
+Olafur Eliasson's <a href="https://olafureliasson.net/artwork/your-star-house-2011/"><em>Your star
+house</em></a> (2011) leans three huge mirror panels against each other on scaffolding, around a
+triangular opening. The angles are not from the $180°/n$ list, and that's the point: the reflections
+build a jagged, irregular star instead of a closed polyhedron. Seeing a room-sized "wrong" kaleidoscope
+is a good way to appreciate how special the right angles are.
+</div>
+
+---
+
+**Sources.** Wayne Schmidt, [Kaleidoscope Mirror Designs](https://www.waynesthisandthat.com/kaleidoscopes2.html);
+Studio Olafur Eliasson, [Your star house](https://olafureliasson.net/artwork/your-star-house-2011/).

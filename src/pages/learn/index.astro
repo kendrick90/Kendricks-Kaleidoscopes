@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import { LESSONS } from '../../lib/lessons';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
@@ -8,46 +9,21 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <div class="prose" style="max-width: none;">
       <h1>Learn</h1>
       <p class="lede" style="max-width: 46rem;">
-        A guided path from "two mirrors at an angle" to the full theory of uniform polyhedra — each lesson
-        readable on its own, each paired with live demonstrations. Start at the top if you're new.
+        A path built up from first principles, one mirror at a time: two mirrors, then a third, then tapered
+        mirrors that close into polyhedra. Each lesson has live demonstrations. Start at the top if you're new.
       </p>
     </div>
 
     <div class="card-grid">
-      <a class="card" href={`${base}/learn/what-is-a-kaleidoscope/`}>
-        <span class="tag ready">1 · lesson</span>
-        <h3>What is a kaleidoscope?</h3>
-        <p>
-          The story from Brewster's 1816 invention to Doak's kaleidosphere, and interactive intuition for
-          mirrors, light paths, and the angle rule. Start here.
-        </p>
-      </a>
-      <a class="card" href={`${base}/learn/schwarz-triangles/`}>
-        <span class="tag ready">2 · lesson</span>
-        <h3>Schwarz triangles</h3>
-        <p>
-          Mirror angles, spherical excess, and why exactly four families of triangles tile the sphere.
-          The foundation for everything else.
-        </p>
-      </a>
-      <a class="card" href={`${base}/learn/wythoff-construction/`}>
-        <span class="tag ready">3 · lesson</span>
-        <h3>The Wythoff construction</h3>
-        <p>
-          One point, three mirrors, every uniform polyhedron. Wythoff symbols, orbit counting, and reading
-          a solid's faces straight off the kaleidoscope.
-        </p>
-      </a>
+      {LESSONS.map((l, i) => (
+        <a class="card" href={`${base}/learn/${l.slug}/`}>
+          <span class="tag ready">{i + 1} · lesson</span>
+          <h3>{l.title}</h3>
+          <p>{l.blurb}</p>
+        </a>
+      ))}
       <div class="card">
-        <span class="tag soon">4 · planned</span>
-        <h3>Spherical symmetry groups</h3>
-        <p>
-          Rotations vs. reflections, the full classification of finite 3D symmetry groups, and how to spot
-          them in molecules, viruses, and dice.
-        </p>
-      </div>
-      <div class="card">
-        <span class="tag soon">5 · planned</span>
+        <span class="tag soon">planned</span>
         <h3>The uniform polyhedra catalogue</h3>
         <p>
           All 75, browsable: Platonic, Archimedean, prisms, antiprisms, and the nonconvex menagerie with
@@ -55,15 +31,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         </p>
       </div>
       <div class="card">
-        <span class="tag soon">6 · planned</span>
-        <h3>Snub solids &amp; chirality</h3>
-        <p>
-          Why some solids come in left- and right-handed pairs, and why a mirror kaleidoscope can never show
-          you one directly.
-        </p>
-      </div>
-      <div class="card">
-        <span class="tag soon">7 · planned</span>
+        <span class="tag soon">planned</span>
         <h3>Mirror-building math</h3>
         <p>
           Dihedral angles between mirror panels, tapered vs. straight tubes, first-surface mirrors, and the

@@ -1,0 +1,127 @@
+---
+layout: ../../layouts/Lesson.astro
+title: Two Mirrors
+description: The simplest kaleidoscope and the rule behind every other one — mirror angles of 180°/n, bounce counts, odd seams, and the dark open edge.
+---
+
+import MirrorAngle from '../../components/widgets/MirrorAngle.astro';
+import RayBounce from '../../components/widgets/RayBounce.astro';
+
+# Two mirrors
+
+<p class="lede">
+Hinge two mirrors along one edge, open them to an angle, and look in toward the hinge. That's a
+complete kaleidoscope: the simplest one there is, and the one every other kaleidoscope is built from.
+Everything in the later lessons is this lesson applied at more than one corner.
+</p>
+
+## Where the images come from
+
+Each extra copy of the object you see is light that bounced between the mirrors before reaching your
+eye. Your brain assumes light travels in straight lines, so it places each copy out where the light
+*appears* to have come from. Try it:
+
+<RayBounce />
+
+Wayne Schmidt's rule of thumb is the cleanest way to read the picture: **an image's position number
+is its bounce count.** The two copies next to the object took one bounce each, the next pair took
+two, and so on around the circle. The copies all sit on a circle around the hinge line, at exact
+angular positions.
+
+## Two reflections make a turn
+
+There is one fact here worth committing to memory. Reflect something in one mirror, then in a second
+mirror at angle $\theta$ to the first, and the result isn't a reflection at all: it is the original,
+**turned by $2\theta$** around the hinge.
+
+So the copies alternate. The 1-bounce copies are mirror images (reversed), the 2-bounce copies are
+the object turned by $2\theta$ (not reversed), the 3-bounce copies are reversed again, and so on.
+This is why the corner of a kaleidoscope is also a **rotation center**: two mirrors at $180°/n$
+give a turn of $360°/n$, an $n$-fold rotation.
+
+<div class="callout">
+<div class="callout-title">Reflection, precisely</div>
+A mirror through the origin with unit normal $\hat n$ sends a point $x$ to
+
+$$
+x' = x - 2\,(x \cdot \hat n)\,\hat n .
+$$
+
+Applying it twice gives back $x$. Composing two of these, for mirrors at angle $\theta$, gives a
+rotation by $2\theta$. Every symmetry a kaleidoscope produces is a chain of these reflections.
+</div>
+
+## The angle rule
+
+The copies march around the circle, one wedge of angle $\theta$ each, so there are
+$360° / \theta$ wedges. For the circle to close up with no seam, that number has to be a whole
+number, and it has to be **even**. Drag the slider off the good angles and watch the seam tear:
+
+<MirrorAngle />
+
+Why even? Follow the copies around both ways from the object. Going one way they alternate
+reversed, turned, reversed, turned. Going the other way, the same. The two chains meet in the wedge
+directly opposite the object:
+
+- **Even count** ($360°/\theta = 2n$): both chains arrive at the opposite wedge after $n$ bounces,
+  with the same handedness, landing on exactly the same picture. The seam vanishes.
+  At $90°$ you get 4 wedges: the object, two 1-bounce copies, and one 2-bounce copy opposite,
+  reachable either way and identical both ways.
+- **Odd count** (like $72° \to 5$): the two chains meet at a boundary between a reversed copy and a
+  turned one. Wayne describes it as images of different objects dissolving into each other along the
+  seam. It only looks right if the object itself is mirror-symmetric.
+- **Not a whole number** (Wayne's example: $64° \to 5.6$): one copy is cut off part-way, and the
+  pattern breaks.
+
+So the rule is $\theta = 180°/n$, which gives $2n$ wedges and an $n$-fold rotation. Mathematicians
+call this symmetry the **dihedral group** of order $2n$.
+
+| Mirror angle | Wedges | Rotation | Notes |
+|---:|---:|---:|---|
+| $90°$ | 4 | 2-fold | clean, but plain: Wayne calls it uninteresting |
+| $60°$ | 6 | 3-fold | the classic toy-scope corner |
+| $45°$ | 8 | 4-fold | |
+| $36°$ | 10 | 5-fold | the corner of every icosahedral scope (lesson 4) |
+| $30°$ | 12 | 6-fold | |
+| $22.5°$ | 16 | 8-fold | |
+| $20°$ | 18 | 9-fold | Wayne: much below this the eye opening gets hard to look through |
+
+Hold on to the right-angle row. At $90°$ the two mirrors make a 2-fold rotation, and that corner
+will turn out to be in every spherical kaleidoscope.
+
+## The open side
+
+A two-mirror scope has a V-shaped cross-section, and the third side of the V is open. What you put
+there decides what kind of instrument you have:
+
+- **A dark edge.** Close the open side with black velvet, a black mask, or simply a dark tube wall,
+  and no light comes in sideways. The mandala becomes a finite circle floating in black. This is the
+  classic two-mirror scope. Wayne found the black edging on his cloth object cells to be "the most
+  important part" of the design.
+- **Open to the world.** Leave the end open and the world itself becomes the object, multiplied
+  around the hinge. Wayne's giant scope is just two door mirrors at $45°$ facing a sheet of paper:
+  an 8-way mandala of whatever stands in front of it.
+- **Another mirror.** Make the third side a mirror too, and light can no longer escape in any
+  direction. That is the next lesson.
+
+Wayne also tried a halfway option he calls a "two and a half mirror" scope: a round rod as the third
+side, which wraps a ring of stretched columns around the central mandala.
+
+## Practical numbers
+
+From Wayne Schmidt's experiments, worth knowing before you cut glass:
+
+- **Dimming.** Every bounce loses light. Wayne estimates about 4% per reflection with ordinary
+  (second-surface) mirrors, so a 7-bounce image has lost roughly a quarter of its light. Small angles
+  mean many bounces, so they dim fastest. First-surface mirrors, silvered on the front, fix most of
+  this.
+- **Length.** Mirrors should be at least **4×** as long as the largest dimension of the object
+  window when you view almost straight down the hinge; about 2× is enough when viewing at $45°$.
+- **Masks.** Shaping the object window (a star, a petal) shapes the whole mandala. Masking the
+  mirrors themselves is almost always a mistake: it throws heavy dark shadows through every copy.
+
+---
+
+**Sources.** Wayne Schmidt, [Kaleidoscope Mirror Designs](https://www.waynesthisandthat.com/kaleidoscopes2.html)
+and [How to Build a Giant Kaleidoscope](https://www.waynesthisandthat.com/HowToBuildAGiantKaleidoscope.html);
+David Brewster, *A Treatise on the Kaleidoscope* (1819).

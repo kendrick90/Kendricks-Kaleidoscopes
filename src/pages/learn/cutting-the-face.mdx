@@ -1,0 +1,115 @@
+---
+layout: ../../layouts/Lesson.astro
+title: How Much of a Face?
+description: The same cube or octahedron can come from different mirror cells. Fewer mirrors means bigger face pieces, and more work for the object.
+---
+
+import FaceCut from '../../components/widgets/FaceCut.astro';
+
+# How much of a face?
+
+<p class="lede">
+Build an icosahedral scope with the right-angle corner, cut the object plate to fit the bottom of the
+cell, and you get a perfect dodecahedron, but the plate is only a tenth of a pentagon. Every mirror
+through the middle of a face slices it smaller. Is that slicing required? Partly. The right angle is
+forced (lesson 4), but <em>which mirrors you keep</em> is a choice, and some choices leave faces much
+less cut up.
+</p>
+
+## The cell holds a slice of the solid
+
+A spherical kaleidoscope never contains the whole polyhedron. It contains one cell: the part of the
+solid between its mirrors. The mirrors rebuild everything else. So the object you put at the end of
+the scope is a slice of the solid's surface, and its size depends on how many mirror planes cut
+through the faces.
+
+Pick a solid and a set of mirrors. Pink is the cell, the piece a real scope would hold:
+
+<FaceCut />
+
+## What the options are
+
+| Solid | Mirrors | What the cell holds |
+|---|---|---|
+| Cube | $(2\ 3\ 4)$, all 9 | $1/8$ of a face |
+| Cube | $(2\ 3\ 3)$, the 6 diagonal ones | $1/4$ of a face, cut along its diagonals |
+| Cube | $(2\ 2\ 2)$, 3 perpendicular | a cube corner: three quarter-faces |
+| Octahedron | $(2\ 3\ 4)$, all 9 | $1/6$ of a face |
+| Octahedron | $(2\ 2\ 2)$, 3 perpendicular | **a whole face, uncut** |
+| Tetrahedron | $(2\ 3\ 3)$, all 6 | $1/6$ of a face |
+| Icosahedron | $(2\ 3\ 5)$, all 15 | $1/6$ of a face |
+| Dodecahedron | $(2\ 3\ 5)$, all 15 | $1/10$ of a face |
+
+Two of these are worth getting to know.
+
+**The cube in the tetrahedral cell.** A cube has the octahedral mirrors, but it also has every
+tetrahedral mirror (the six diagonal planes). Build a $(2\ 3\ 3)$ scope, with corners $90°$, $60°$
+and $60°$, and a cube face is cut only along its diagonals, into four triangles instead of eight. The
+midline mirrors are gone.
+
+**The octahedron in a room corner.** Three mirrors at right angles to each other, like the corner of
+a mirrored room, make the $(2\ 2\ 2)$ cell: every corner is $90°$. That cell is exactly one face of an
+octahedron. Put a single equilateral triangle across the corner and the mirrors show a complete
+octahedron with no cuts through any face at all. Put a small cube in the corner instead and you see a
+cube twice as big in every direction.
+
+All of these still have a right angle, because they have to. What changes is how many of the solid's
+mirrors you actually build.
+
+## What you give up
+
+Fewer mirrors means fewer copies. The full octahedral scope makes 48 copies of whatever is in the
+cell; the tetrahedral one makes 24; the room corner makes 8. The **shape** still comes out right,
+because the cell still holds the right piece of the solid. What you lose is symmetry in the
+**pattern** on it:
+
+- With the full Möbius cell, the mirrors do all the work. Put anything at all in the cell, random
+  glass included, and the image has the complete symmetry of the solid.
+- With fewer mirrors, the mirrors supply only part of the symmetry. A random object gives a cube
+  whose faces don't all match. To get the full symmetry back, the object has to carry the missing
+  part itself: a face pattern that is already symmetric across the mirrors you left out.
+
+There are practical gains in return. Fewer mirror planes means fewer seam lines across the image,
+fewer bounces before each copy reaches your eye (so less dimming), and a bigger, simpler object
+plate to cut.
+
+## Icosahedral scopes have no in-between
+
+The icosahedral solids have no middle option. Their only smaller mirror system is the room corner,
+which keeps three perpendicular mirrors and throws away the 3-fold and 5-fold symmetry entirely. For
+a dodecahedron or icosahedron, it's the full $(2\ 3\ 5)$ cell (faces cut into sixths or tenths) or
+the object has to do almost all the work.
+
+## The whole-face cone
+
+There is one more way to build a "whole face" scope: make the mirrors the walls of a cone over one
+face, running along its edges. Try *Whole-face cone* in the widget. For the octahedron this is just
+the room corner again. For the others, the corners are wrong for a clean kaleidoscope: an icosahedron
+face cone has $72°$ corners, and a tetrahedron, cube or dodecahedron face cone has $120°$ corners.
+Those give an odd number of copies around each vertex, exactly the odd seam from
+[lesson 2](../two-mirrors/).
+
+The odd seam is harmless when the object is symmetric. The face plate itself is symmetric, so the
+solid's shape still closes up perfectly; only a pattern on the face that lacks the face's mirror
+symmetry will show seams. Altman's 1997 patent, "Virtual polyhedra models"
+([US 5,651,679](https://patents.google.com/patent/US5651679)), builds exactly these corner reflectors,
+with $3$, $4$ or $5$ mirrors meeting at the apex angles of a face cone and symmetric folded inserts
+inside.
+
+## So, cut in half or not?
+
+If you build with the right-angle corner on an edge midpoint and cut the object to fit the bottom of
+the cell, you are building the full Möbius cell, the arrangement in which the mirrors do the most
+work. Every face is sliced to its smallest pieces, and in exchange, anything you put in the scope
+becomes a perfectly symmetric solid. The alternatives in this lesson trade symmetry in the mirrors for
+symmetry in the object:
+
+- the cube in the $(2\ 3\ 3)$ cell (faces quartered by diagonals),
+- the octahedron in the room corner (faces whole),
+- whole-face cones with symmetric inserts (faces whole, odd corners).
+
+---
+
+**Sources.** Altman, [US 5,651,679 "Virtual polyhedra models"](https://patents.google.com/patent/US5651679) (1997);
+Curtis Palmer, ["Pieces of Pi? Polyhedra, Orthoschemes and Dihedral Kaleidoscopes"](https://archive.bridgesmathart.org/2011/bridges2011-625.html),
+Bridges 2011, a hands-on paper version of the same cell idea.

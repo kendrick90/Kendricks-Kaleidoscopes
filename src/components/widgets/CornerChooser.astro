@@ -1,0 +1,55 @@
+---
+const choices = [2, 3, 4, 5, 6, 7, 8];
+const corners = [
+  { label: 'Corner A', value: 3 },
+  { label: 'Corner B', value: 3 },
+  { label: 'Corner C', value: 3 },
+];
+const presets = [
+  { label: 'Toy scope', ns: '3,3,3' },
+  { label: '90-45-45', ns: '2,4,4' },
+  { label: '90-60-30', ns: '2,3,6' },
+  { label: 'Prism', ns: '2,2,5' },
+  { label: 'Tetrahedral', ns: '2,3,3' },
+  { label: 'Octahedral', ns: '2,3,4' },
+  { label: 'Icosahedral', ns: '2,3,5' },
+  { label: 'No right angle', ns: '3,3,4' },
+];
+---
+
+<div class="widget" data-widget="corner-chooser">
+  <div class="widget-toolbar">
+    <span class="widget-chips">
+      {presets.map((p) => <button class="chip cc-preset" data-ns={p.ns}>{p.label}</button>)}
+    </span>
+  </div>
+  <div class="cc-grid">
+    {corners.map((c) => (
+      <label class="cc-corner">
+        {c.label}: 180° ÷ n
+        <select class="cc-n widget-select" aria-label={c.label}>
+          {choices.map((n) => (
+            <option value={n} selected={n === c.value}>
+              n = {n} ({Math.round((180 / n) * 100) / 100}°)
+            </option>
+          ))}
+        </select>
+      </label>
+    ))}
+  </div>
+  <div class="cc-bar"><svg role="img" aria-label="angle sum compared with 180 degrees"></svg></div>
+  <div class="cc-facts">
+    <div class="cc-verdict"></div>
+    <ul class="cc-list"></ul>
+  </div>
+  <div class="widget-caption">
+    <span class="widget-hint">Each corner is a two-mirror corner, so each must be 180° divided by a whole number. The question is only what they add up to.</span>
+  </div>
+</div>
+
+<script>
+  import { mountCornerChooser } from './corner-chooser';
+  document
+    .querySelectorAll<HTMLElement>('[data-widget="corner-chooser"]')
+    .forEach((el) => mountCornerChooser(el));
+</script>
